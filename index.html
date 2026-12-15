@@ -1978,6 +1978,32 @@
     .custom-item.theme-tenis .custom-item-ribbon,
     .sport-pill-btn.active[data-sport="Tenis"],
     .btn-studio-submit.theme-tenis { background-color: var(--tenis-dark); border-color: var(--tenis-dark); }
+        /* Atla bağlantısı: daha derli toplu görünüm */
+    .skip-link:focus {
+      left: 0.75rem;
+      top: 0.6rem;
+      border-radius: 8px;
+      outline: 3px solid #FFFFFF;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px var(--ink);
+    }
+        /* Vücut Geliştirme kart şeridi: kart genişliğine göre ölçeklenir, tek satırda kalır */
+    .program-card.theme-vg { container-type: inline-size; }
+
+    .program-card.theme-vg .card-ribbon {
+      padding-left: 0.55rem;
+      padding-right: 0.55rem;
+      gap: 0.25rem;
+      letter-spacing: -0.01em;
+      font-size: 0.6rem;
+      font-size: clamp(0.5rem, calc((100cqw - 20px) / 36), 0.67rem);
+    }
+    .program-card.theme-vg .ribbon-right-badges { gap: 0.2rem; }
+    .program-card.theme-vg .bi-badge {
+      font-size: 0.87em;
+      padding: 0.1em 0.45em;
+      letter-spacing: 0;
+    }
  </style>
 </head>
 <body>
@@ -4235,14 +4261,14 @@
           </div>
           <div class="card-footer">
             <span class="card-open-hint">Programı İncele</span>
-            <button type="button" class="btn btn-fav ${isSaved ? "saved" : ""}" style="padding:0.36rem 0.68rem; font-size:0.77rem;" onclick="event.stopPropagation(); toggleFavorite('${safeId}')">
+            <button type="button" class="btn btn-fav ${isSaved ? "saved" : ""}" data-fav-id="${safeId}" style="padding:0.36rem 0.68rem; font-size:0.77rem;" onclick="event.stopPropagation(); toggleFavorite('${safeId}')">
               ${isSaved ? "★ Kaydedildi" : "☆ Kaydet"}
             </button>
           </div>
         </article>
       `;
     }
-
+      
     /* ANA SAYFA ÇOKLU BRANŞ SEÇİMİ & DİNAMİK RENK KARIŞIMI */
     function buildDynamicBranchGradient(sportsList) {
       if (!sportsList || sportsList.length === 0) return "";
@@ -4816,8 +4842,13 @@
       renderFavorites();
     };
 
-    window.toggleFavorite = async function(programId) {
+        window.toggleFavorite = async function(programId) {
       if (!currentSession) return;
+
+      const activeEl = document.activeElement;
+      const refocusId = activeEl && activeEl.dataset && activeEl.dataset.favId === programId ? programId : null;
+      const refocusGrid = refocusId && activeEl.closest(".cards-grid") ? activeEl.closest(".cards-grid").id : "";
+
       const idx = cachedFavorites.indexOf(programId);
       let updatedFavs = [...cachedFavorites];
       if (idx > -1) {
@@ -4833,6 +4864,12 @@
       renderSavedBranchesBar();
       renderFavorites();
       if (activePublicAthleteUid) renderPublicAthleteProfile(activePublicAthleteUid);
+
+      if (refocusId) {
+        const scope = (refocusGrid && document.getElementById(refocusGrid)) || document;
+        const again = scope.querySelector(`[data-fav-id="${refocusId}"]`);
+        if (again) again.focus();
+      }
 
       if (currentSession.isOffline) {
         const users = getFallbackUsers();
