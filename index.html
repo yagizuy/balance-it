@@ -987,7 +987,7 @@
       font-weight: 500;
       color: var(--ink);
     }
-    .modern-search-input-row input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(30, 28, 26, 0.08); }
+    .modern-search-input-row input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(30, 28, 26, 0.08); } 
 
     .modern-search-clear-btn {
       position: absolute;
@@ -1973,6 +1973,11 @@
       .nav-btn:focus-visible { outline-offset: -4px; }
       .nav-btn.active:focus-visible { outline-color: var(--parcel-light); }
     }
+    /* Tenis: yeterli renk kontrastı */
+    .theme-tenis .card-ribbon,
+    .custom-item.theme-tenis .custom-item-ribbon,
+    .sport-pill-btn.active[data-sport="Tenis"],
+    .btn-studio-submit.theme-tenis { background-color: var(--tenis-dark); border-color: var(--tenis-dark); }
  </style>
 </head>
 <body>
@@ -2469,6 +2474,20 @@
               <div class="field-group">
                 <label for="custom-summary">5. Program Alt Başlığı / Kısa Açıklama (İsteğe Bağlı)</label>
                 <input type="text" id="custom-summary" maxlength="140" placeholder="Örn: Ayak bileği kuvveti ve uzun prova saatleri için dengeli enerji planı." />
+              </div>
+              <div class="field-group">
+                <label for="custom-goal">Program Hedefi (İsteğe Bağlı)</label>
+                <select id="custom-goal">
+                  <option value="">Belirtmek istemiyorum</option>
+                  <option>Dayanıklılık</option>
+                  <option>Patlayıcı Güç</option>
+                  <option>Çeviklik</option>
+                  <option>Kas Kütlesi</option>
+                  <option>Yağ Yakımı</option>
+                  <option>Denge ve Esneklik</option>
+                  <option>Genel Kondisyon</option>
+                  <option>Temel Kuvvet</option>
+                </select>
               </div>
 
               <div class="split-editor-row">
@@ -3230,13 +3249,13 @@
       return prefersReducedMotion() ? "auto" : "smooth";
     }
 
-    window.handleCardKeydown = function(event, callback) {
+        window.handleCardKeydown = function(event, callback) {
+      if (event.target !== event.currentTarget) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         callback();
       }
     };
-
     function escapeHTML(str) {
       if (str === null || str === undefined) return "";
       return String(str)
@@ -3452,7 +3471,7 @@
         return "Şifreniz en az 6 karakter olmalıdır.";
       }
       if (code === "auth/network-request-failed") {
-        return "Ağ bağlantısı kurulamadı. Çevrimdışı moda geçiliyor...";
+        return "Ağ bağlantısı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.";
       }
       return "Kimlik doğrulama sırasında bir hata oluştu (" + (code || "bilinmeyen") + ").";
     }
@@ -3595,53 +3614,13 @@
         }
       } catch (err) {
         const msg = mapFirebaseAuthError(err);
-        if (err?.code === "auth/network-request-failed" || err?.code === "auth/configuration-not-found" || err?.code === "auth/internal-error") {
-          handleLocalFallbackAuth(username, password, remember);
-        } else {
-          showAuthError(msg);
-        }
-      } finally {
+                 showAuthError(msg);    } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = authMode === "register" ? "Hesap Oluştur ve Giriş Yap" : "Giriş Yap";
       }
     };
 
-    function handleLocalFallbackAuth(username, password, remember) {
-      updateConnectionIndicator(false);
-      const users = getFallbackUsers();
-      const key = normalizeUsernameKey(username);
-
-      if (authMode === "register") {
-        if (users[key]) {
-          showAuthError("Bu kullanıcı adı yerel kayıtlarda zaten mevcut.");
-          return;
-        }
-        const uid = "local_" + key;
-        const uniqueMotto = getUniqueMottoForUser(`${username}_${uid}`);
-        users[key] = {
-          uid,
-          username,
-          password,
-          createdAt: Date.now(),
-          profile: { ...DEFAULT_PROFILE, name: username, motto: uniqueMotto },
-          favorites: []
-        };
-        saveFallbackUsers(users);
-        completeSessionStart({ uid, username, isOffline: true }, remember);
-        if (isDefneUser(username)) triggerDefneHearts();
-        showToast("Hesabınız oluşturuldu!");
-      } else {
-        const found = users[key];
-        if (!found || found.password !== password) {
-          showAuthError("Kullanıcı adı veya şifre hatalı.");
-          return;
-        }
-        completeSessionStart({ uid: found.uid, username: found.username, isOffline: true }, remember);
-        if (isDefneUser(found.username)) triggerDefneHearts();
-        showToast(`Hoş geldiniz, ${found.username}!`);
-      }
-    }
-
+    
     function completeSessionStart(sessionObj, remember = true) {
       const cleanName = extractCleanUsernameFromAuth(auth.currentUser, sessionObj.username);
       const normalizedSession = { ...sessionObj, username: cleanName };
@@ -3718,29 +3697,31 @@
       showToast("Hesaptan çıkış yapıldı.");
     };
 
-    window.deleteCurrentAccount = async function() {
+        window.deleteCurrentAccount = async function() {
       if (!currentSession) return;
-      const confirmed = confirm(`"${currentSession.username}" hesabınızı ve kayıtlı verilerinizi kalıcı olarak silmek istediğinize emin misiniz?`);
+      const confirmed = confirm(`"${currentSession.username}" hesabınızı, herkese açık programlarınız dahil tüm verilerinizi kalıcı olarak silmek istediğinize emin misiniz?`);
       if (!confirmed) return;
 
       const { uid, username, isOffline } = currentSession;
       const userKey = normalizeUsernameKey(username);
+      let needsRelogin = false;
       detachRealtimeListeners();
 
       if (!isOffline && auth.currentUser) {
         try {
-          await remove(ref(db, `users/${uid}`));
-          await remove(ref(db, `public_users/${uid}`));
+          const myPublic = cachedPublicPrograms.filter(p => resolveOwnerUid(p) === uid);
+          for (const p of myPublic) {
+            await remove(ref(db, `public_programs/${p.id}`));
+          }
           await remove(ref(db, `private_programs/${uid}`));
+          await remove(ref(db, `public_users/${uid}`));
+          await remove(ref(db, `users/${uid}`));
           await remove(ref(db, `usernames/${userKey}`));
           await deleteUser(auth.currentUser);
         } catch (err) {
+          needsRelogin = err?.code === "auth/requires-recent-login";
           await signOut(auth).catch(() => {});
         }
-      } else {
-        const users = getFallbackUsers();
-        delete users[userKey];
-        saveFallbackUsers(users);
       }
 
       currentSession = null;
@@ -3751,9 +3732,10 @@
 
       resetAppStateOnLogout();
       document.getElementById("auth-overlay").classList.remove("hidden");
-      showToast("Hesabınız kalıcı olarak silindi.");
+      showToast(needsRelogin
+        ? "Verileriniz silindi. Hesap kaydı için yeniden giriş yapıp tekrar silmeyi deneyin."
+        : "Hesabınız ve verileriniz kalıcı olarak silindi.");
     };
-
     /* FIREBASE REALTIME DATABASE DİNLEYİCİLERİ */
     function detachRealtimeListeners() {
       activeListenerRefs.forEach(r => {
@@ -4168,13 +4150,14 @@
       return resolveOwnerUid(prog) === currentSession.uid;
     }
 
-    function populateGoalDropdown() {
+       function populateGoalDropdown() {
       const select = document.getElementById("goal-filter");
       if (!select) return;
       const currentVal = select.value;
+      const inScope = p => selectedCatalogSports.length === 0 || selectedCatalogSports.includes(p.sport);
       const goals = new Set();
-      OFFICIAL_PROGRAMS.forEach(p => { if (p.goal) goals.add(p.goal); });
-      cachedPublicPrograms.forEach(p => { if (p.goal && p.goal !== "Topluluk Programı") goals.add(p.goal); });
+      OFFICIAL_PROGRAMS.forEach(p => { if (p.goal && inScope(p)) goals.add(p.goal); });
+      cachedPublicPrograms.forEach(p => { if (p.goal && p.goal !== "Topluluk Programı" && inScope(p)) goals.add(p.goal); });
 
       select.innerHTML = `<option value="all">Tüm Hedefler</option>`;
       Array.from(goals).sort((a, b) => a.localeCompare(b, "tr")).forEach(g => {
@@ -4183,9 +4166,8 @@
         opt.textContent = g;
         select.appendChild(opt);
       });
-      if ([...select.options].some(o => o.value === currentVal)) {
-        select.value = currentVal;
-      }
+      select.value = [...select.options].some(o => o.value === currentVal) ? currentVal : "all";
+     }
     }
 
     function isAutoGeneratedCommunitySummary(summaryText) {
@@ -4222,7 +4204,7 @@
         ? `<p class="card-summary">${escapeHTML(cleanSummary)}</p>`
         : "";
 
-      const goalPillHTML = (prog.isOfficial && prog.goal && prog.goal !== "Topluluk Programı")
+      const goalPillHTML = (prog.goal && prog.goal !== "Topluluk Programı")
         ? `<span class="pill ${pillThemeClass}">🎯 ${escapeHTML(prog.goal)}</span>`
         : "";
 
@@ -4295,7 +4277,7 @@
       }
     }
 
-    function syncBranchSelectionUI(shouldScroll = false) {
+        function syncBranchSelectionUI(shouldScroll = false) {
       const programsSection = document.getElementById("catalog-programs-section");
       const sportSelect = document.getElementById("sport-filter");
 
@@ -4310,9 +4292,13 @@
       }
 
       updateHeroAndBottomTheme();
+      populateGoalDropdown();
 
       if (selectedCatalogSports.length === 0) {
         closeDetailPanel("catalog-detail-anchor");
+        document.getElementById("goal-filter").value = "all";
+        document.getElementById("search-input").value = "";
+        document.getElementById("source-filter").value = "all";
         if (programsSection && programsSection.style.display !== "none") {
           clearTimeout(catalogHideTimer);
           programsSection.classList.remove("opening");
@@ -4342,7 +4328,6 @@
         scrollSmoothToElement("programlar-listesi-baslik");
       }
     }
-
     window.handleSportCardClick = function(event, sportName) {
       const idx = selectedCatalogSports.indexOf(sportName);
       if (idx > -1) {
@@ -4351,10 +4336,10 @@
         selectedCatalogSports.push(sportName);
       }
 
-      const activeCard = event && event.currentTarget;
-      if (activeCard && typeof activeCard.blur === "function") {
+            const activeCard = event && event.currentTarget;
+      if (event && event.type === "click" && activeCard && typeof activeCard.blur === "function") {
         activeCard.blur();
-      }
+      } 
 
       syncBranchSelectionUI(selectedCatalogSports.length > 0);
     };
@@ -4949,7 +4934,7 @@
         title,
         kcal: `${kcalNum} kcal`,
         level: isPublic ? "Orta" : "Kişisel",
-        goal: "",
+        goal: document.getElementById("custom-goal").value,
         summary,
         training,
         nutrition,
@@ -5027,6 +5012,7 @@
       document.getElementById("custom-title").value = "";
       document.getElementById("custom-kcal").value = "2300";
       document.getElementById("custom-summary").value = "";
+      document.getElementById("custom-goal").value = "";
       document.getElementById("custom-training").value = "";
       document.getElementById("custom-nutrition").value = "";
       selectStudioSport("Bale");
@@ -5060,6 +5046,7 @@
       document.getElementById("custom-title").value = prog.title || "";
       document.getElementById("custom-kcal").value = parseInt(prog.kcal, 10) || 2300;
       document.getElementById("custom-summary").value = isAutoGeneratedCommunitySummary(rawSummary) ? "" : rawSummary;
+      document.getElementById("custom-goal").value = prog.goal || "";
       document.getElementById("custom-training").value = (prog.training || []).join("\n");
       document.getElementById("custom-nutrition").value = (prog.nutrition || []).join("\n");
 
@@ -5478,16 +5465,13 @@ window.addEventListener("scroll", () => {
           }
         } catch {}
         completeSessionStart({ uid: user.uid, username: savedName, isOffline: false }, true);
-      } else {
-        let savedLocal = null;
+            } else {
         try {
-          savedLocal = JSON.parse(localStorage.getItem(STORAGE_CURRENT_KEY) || sessionStorage.getItem(STORAGE_CURRENT_KEY));
+          localStorage.removeItem(STORAGE_CURRENT_KEY);
+          sessionStorage.removeItem(STORAGE_CURRENT_KEY);
+          localStorage.removeItem(STORAGE_USERS_FALLBACK_KEY);
         } catch {}
-        if (savedLocal && savedLocal.isOffline) {
-          completeSessionStart(savedLocal, true);
-        } else {
-          document.getElementById("auth-overlay").classList.remove("hidden");
-        }
+        document.getElementById("auth-overlay").classList.remove("hidden");
       }
     });
   </script>
