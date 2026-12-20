@@ -2007,6 +2007,13 @@
     }
 
     /* Program kartı başlığı: gerçek buton ama görünüm düz başlıkla aynı */
+    /* Odak çizgisi kart kenarında kesilmesin (yerleşim değişmez) */
+    .catalog-programs-section { padding: 8px; margin: -8px; }
+    .card-title-btn:focus-visible { outline-offset: 2px; }
+    @supports selector(:has(*)) {
+      .card-title-btn:focus-visible { outline: none; }
+      .program-card:has(.card-title-btn:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+    }
     .card-title-btn {
       background: none;
       border: 0;
@@ -3689,6 +3696,13 @@
       updateRoleUI();
       updateHeaderBadges();
 
+      const qNameField = document.getElementById("q-name");
+      const qMessageField = document.getElementById("q-message");
+      const qFeedback = document.getElementById("question-feedback");
+      if (qNameField) qNameField.value = "";
+      if (qMessageField) qMessageField.value = "";
+      if (qFeedback) { qFeedback.textContent = ""; qFeedback.className = "support-feedback-banner"; }
+
       ["catalog-grid", "community-athletes-grid", "favorites-grid", "custom-programs-list", "user-questions-list", "admin-questions-list"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
@@ -3952,6 +3966,7 @@
         updateHeaderBadges();
         renderCatalog();
         renderCommunityDirectory();
+        renderQuestionsSection();
         if (activePublicAthleteUid) renderPublicAthleteProfile(activePublicAthleteUid);
       });
       activeListenerRefs.push(pubUsersRef);
@@ -5343,15 +5358,29 @@
         if (cachedQuestions.length === 0) {
           adminList.innerHTML = `<p style="font-size:0.85rem; color:var(--ink-muted);">Henüz gelen kullanıcı sorusu yok.</p>`;
         } else {
+          const knownUsers = cachedPublicUsers || {};
+          const usersLoaded = Object.keys(knownUsers).length > 0;
           adminList.innerHTML = cachedQuestions.map(q => {
             const safeId = escapeHTML(q.id);
+            const accountName = q.username || q.name || "Bilinmeyen kullanıcı";
+            const typedNameNote = (q.name && q.name !== q.username)
+              ? ` <span style="font-weight:600;">· forma yazdığı ad: ${escapeHTML(q.name)}</span>`
+              : "";
+            const accountDeleted = usersLoaded && Boolean(q.uid) && !knownUsers[q.uid];
+            const deletedBadge = accountDeleted
+              ? `<span class="pill" style="background:var(--danger-red-soft); border-color:var(--danger-red-border); color:var(--danger-red); margin-left:0.35rem;">⚠ Hesap silinmiş</span>`
+              : "";
+            const deletedNote = accountDeleted
+              ? `<p style="font-size:0.78rem; color:var(--danger-red); margin-bottom:0.45rem;">Bu soruyu soran kullanıcı hesabını silmiş. Yanıtınız kullanıcıya ulaşmayacak.</p>`
+              : "";
             return `
               <div style="background:var(--parcel-light); border:1px solid var(--border); border-radius:8px; padding:0.9rem 1rem; margin-bottom:0.7rem;">
-                <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--ink-muted); margin-bottom:0.35rem;">
-                  <strong>👤 ${escapeHTML(q.name || q.username)} (${escapeHTML(q.sport)})</strong>
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.25rem 0.6rem; font-size:0.78rem; color:var(--ink-muted); margin-bottom:0.35rem;">
+                  <span><strong>👤 ${escapeHTML(accountName)} (${escapeHTML(q.sport)})</strong>${typedNameNote}${deletedBadge}</span>
                   <span>${new Date(q.createdAt || Date.now()).toLocaleString("tr-TR")}</span>
                 </div>
                 <p style="font-size:0.88rem; margin-bottom:0.5rem;">${escapeHTML(q.message)}</p>
+                ${deletedNote}
                 ${q.reply ? `<div class="support-reply-box" style="margin-bottom:0.5rem;"><strong>Mevcut Yanıt:</strong> ${escapeHTML(q.reply)}</div>` : ""}
                 <div class="admin-reply-row">
                   <input type="text" id="admin-reply-input-${safeId}" placeholder="Yanıt yazın..." value="${escapeHTML(q.reply || "")}" />
