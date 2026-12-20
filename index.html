@@ -2005,7 +2005,20 @@
       padding: 0.1em 0.45em;
       letter-spacing: 0;
     }
- </style>
+
+    /* Program kartı başlığı: gerçek buton ama görünüm düz başlıkla aynı */
+    .card-title-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+  </style>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Ana içeriğe atla</a>
@@ -2835,9 +2848,6 @@
 
     const STORAGE_CURRENT_KEY = "balance_it_current_session_v21";
     const STORAGE_USERS_FALLBACK_KEY = "balance_it_users_fallback_v21";
-    const STORAGE_PUBLIC_FALLBACK_KEY = "balance_it_public_fallback_v21";
-    const STORAGE_PRIVATE_FALLBACK_KEY = "balance_it_private_fallback_v21";
-    const STORAGE_QUESTIONS_FALLBACK_KEY = "balance_it_questions_fallback_v21";
 
     const ATHLETE_MOTTO_POOL = [
       "Disiplinli beslenme ve dengeli antrenmanla her gün daha güçlü.",
@@ -3301,6 +3311,11 @@
       t._timer = setTimeout(() => t.classList.remove("show"), 2600);
     }
 
+    function reportDbError(err) {
+      console.error("Veritabanı hatası:", err);
+      showToast("İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.");
+    }
+
     function updateConnectionIndicator(connected) {
       dbConnected = connected;
       const dot = document.getElementById("db-status-dot");
@@ -3476,16 +3491,6 @@
       box.style.display = "none";
     }
 
-    function getFallbackUsers() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_USERS_FALLBACK_KEY)) || {}; }
-      catch { return {}; }
-    }
-
-    function saveFallbackUsers(users) {
-      try { localStorage.setItem(STORAGE_USERS_FALLBACK_KEY, JSON.stringify(users)); }
-      catch {}
-    }
-
     function mapFirebaseAuthError(err) {
       const code = err?.code || "";
       if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-email") {
@@ -3561,14 +3566,14 @@
             motto: uniqueMotto
           };
 
-          await set(ref(db, `usernames/${userKey}`), uid).catch(() => {});
+          await set(ref(db, `usernames/${userKey}`), uid).catch(reportDbError);
           await set(ref(db, `users/${uid}`), {
             uid,
             username,
             createdAt: Date.now(),
             profile: initialProfile,
             favorites: []
-          }).catch(() => {});
+          }).catch(reportDbError);
           await set(ref(db, `public_users/${uid}`), {
             uid,
             username,
@@ -3577,9 +3582,9 @@
             sport: initialProfile.sport,
             level: initialProfile.level,
             createdAt: Date.now()
-          }).catch(() => {});
+          }).catch(reportDbError);
 
-          completeSessionStart({ uid, username, isOffline: false }, remember);
+          completeSessionStart({ uid, username }, remember);
           if (isDefneUser(username)) triggerDefneHearts();
           showToast("Hesabınız oluşturuldu!");
         } else {
@@ -3622,7 +3627,7 @@
                 createdAt: Date.now(),
                 profile: existingProfile,
                 favorites: []
-              }).catch(() => {});
+              }).catch(reportDbError);
             }
 
             await update(ref(db, `public_users/${uid}`), {
@@ -3632,10 +3637,10 @@
               motto: existingProfile.motto || userMotto,
               sport: existingProfile.sport || "Bale",
               level: existingProfile.level || "Orta"
-            }).catch(() => {});
+            }).catch(reportDbError);
           } catch {}
 
-          completeSessionStart({ uid, username: resolvedName, isOffline: false }, remember);
+          completeSessionStart({ uid, username: resolvedName }, remember);
           if (isDefneUser(resolvedName)) triggerDefneHearts();
           showToast(`Hoş geldiniz, ${resolvedName}!`);
         }
@@ -3667,13 +3672,7 @@
 
       switchTab("katalog");
 
-      if (normalizedSession.isOffline) {
-        updateConnectionIndicator(false);
-        loadOfflineDataIntoCache(normalizedSession.uid);
-        renderAll();
-      } else {
-        attachRealtimeListeners(normalizedSession.uid, cleanName);
-      }
+      attachRealtimeListeners(normalizedSession.uid, cleanName);
     }
 
     function resetAppStateOnLogout() {
@@ -3708,7 +3707,7 @@
       detachRealtimeListeners();
       try {
         await signOut(auth);
-      } catch (e) {}
+      } catch (e) { console.error("Çıkış hatası:", e); }
       currentSession = null;
       try {
         localStorage.removeItem(STORAGE_CURRENT_KEY);
@@ -3729,12 +3728,12 @@
       const confirmed = confirm(`"${currentSession.username}" hesabınızı, herkese açık programlarınız dahil tüm verilerinizi kalıcı olarak silmek istediğinize emin misiniz?`);
       if (!confirmed) return;
 
-      const { uid, username, isOffline } = currentSession;
+      const { uid, username } = currentSession;
       const userKey = normalizeUsernameKey(username);
       let needsRelogin = false;
       detachRealtimeListeners();
 
-      if (!isOffline && auth.currentUser) {
+      if (auth.currentUser) {
         try {
           const myPublic = cachedPublicPrograms.filter(p => resolveOwnerUid(p) === uid);
           for (const p of myPublic) {
@@ -3746,8 +3745,9 @@
           await remove(ref(db, `usernames/${userKey}`));
           await deleteUser(auth.currentUser);
         } catch (err) {
+          console.error("Hesap silme hatası:", err);
           needsRelogin = err?.code === "auth/requires-recent-login";
-          await signOut(auth).catch(() => {});
+          await signOut(auth).catch(e => console.error("Çıkış hatası:", e));
         }
       }
 
@@ -3895,7 +3895,8 @@
         renderCustomPrograms();
         renderCommunityDirectory();
         if (activePublicAthleteUid) renderPublicAthleteProfile(activePublicAthleteUid);
-      }, () => {
+      }, (err) => {
+        console.error("Veri dinleyici hatası:", err);
         updateConnectionIndicator(false);
       });
       activeListenerRefs.push(userRef);
@@ -3984,42 +3985,6 @@
         renderQuestionsSection();
       });
       activeListenerRefs.push(allQRef);
-    }
-
-    function loadOfflineDataIntoCache(uid) {
-      const users = getFallbackUsers();
-      const userObj = Object.values(users).find(u => u.uid === uid);
-      if (userObj) {
-        const defaultMotto = getUniqueMottoForUser(`${userObj.username}_${uid}`);
-        const resolvedName = (userObj.profile?.name && userObj.profile.name !== "Sporcu")
-          ? userObj.profile.name
-          : userObj.username;
-        cachedProfile = { ...DEFAULT_PROFILE, ...(userObj.profile || {}), name: resolvedName, motto: userObj.profile?.motto || defaultMotto };
-        cachedFavorites = userObj.favorites || [];
-      }
-      try {
-        const allPub = JSON.parse(localStorage.getItem(STORAGE_PUBLIC_FALLBACK_KEY)) || [];
-        cachedPublicPrograms = allPub;
-        const allPriv = JSON.parse(localStorage.getItem(STORAGE_PRIVATE_FALLBACK_KEY)) || {};
-        cachedPrivatePrograms = allPriv[uid] || [];
-        const allQ = JSON.parse(localStorage.getItem(STORAGE_QUESTIONS_FALLBACK_KEY)) || [];
-        cachedQuestions = allQ.filter(q => q.uid === uid);
-      } catch {}
-
-      const fallbackUsersMap = {};
-      Object.values(users).forEach(u => {
-        fallbackUsersMap[u.uid] = {
-          uid: u.uid,
-          username: u.username,
-          name: (u.profile?.name && u.profile.name !== "Sporcu") ? u.profile.name : u.username,
-          motto: u.profile?.motto || getUniqueMottoForUser(`${u.username}_${u.uid}`),
-          sport: u.profile?.sport || "Bale",
-          level: u.profile?.level || "Orta",
-          createdAt: u.createdAt || Date.now()
-        };
-      });
-      cachedPublicUsers = fallbackUsersMap;
-      syncCommunityBannerWithUserSport();
     }
 
     function updateRoleUI() {
@@ -4242,7 +4207,7 @@
         : "";
 
       return `
-        <article class="program-card ${prog.theme}" role="button" tabindex="0" onclick="openProgramDetail('${safeId}', '${escapeHTML(anchorId)}')" onkeydown="handleCardKeydown(event, () => openProgramDetail('${safeId}', '${escapeHTML(anchorId)}'))">
+        <article class="program-card ${prog.theme}" onclick="openProgramDetail('${safeId}', '${escapeHTML(anchorId)}')">
           <div class="card-ribbon">
             <span class="ribbon-sport-label">${sportInfo.emoji} ${escapeHTML(prog.sport)}</span>
             <div class="ribbon-right-badges">
@@ -4250,7 +4215,7 @@
             </div>
           </div>
           <div class="card-body">
-            <h3 class="card-title">${escapeHTML(prog.title)}</h3>
+            <h3 class="card-title"><button type="button" class="card-title-btn" onclick="event.stopPropagation(); openProgramDetail('${safeId}', '${escapeHTML(anchorId)}')">${escapeHTML(prog.title)}</button></h3>
             ${authorLineHTML}
             ${summaryHTML}
             <div class="meta-pills">
@@ -4626,7 +4591,7 @@
         const safeUid = escapeHTML(u.uid);
 
         return `
-          <article class="athlete-card ${sportInfo.theme}" role="button" tabindex="0" onclick="openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}')" onkeydown="handleCardKeydown(event, () => openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}'))">
+          <article class="athlete-card ${sportInfo.theme}" onclick="openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}')">
             <div class="athlete-card-top">
               <div class="athlete-avatar-circle">${escapeHTML(initial)}</div>
               <div class="athlete-top-info">
@@ -4645,7 +4610,7 @@
                 <span class="athlete-count-dot" aria-hidden="true"></span>
                 <span>${u.publicCount} herkese açık program</span>
               </span>
-              <button type="button" class="athlete-view-btn" onclick="event.stopPropagation(); openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}')">Profili Aç →</button>
+              <button type="button" class="athlete-view-btn" aria-label="${escapeHTML(u.displayName)} profilini aç" onclick="event.stopPropagation(); openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}')">Profili Aç →</button>
             </div>
           </article>
         `;
@@ -4789,7 +4754,7 @@
         const miniItemsHTML = items.length === 0
           ? `<div style="font-size:0.78rem; color:rgba(255,255,255,0.88); padding:0.35rem 0;">Bu branşta henüz kayıtlı program yok.</div>`
           : items.map(item => `
-              <div class="saved-mini-row" role="button" tabindex="0" onclick="event.stopPropagation(); openProgramDetail('${escapeHTML(item.id)}', 'saved-detail-anchor')" onkeydown="handleCardKeydown(event, () => { event.stopPropagation(); openProgramDetail('${escapeHTML(item.id)}', 'saved-detail-anchor'); })">
+              <div class="saved-mini-row" onclick="event.stopPropagation(); openProgramDetail('${escapeHTML(item.id)}', 'saved-detail-anchor')">
                 <strong style="display:block; font-size:0.81rem;">${escapeHTML(item.title)}</strong>
                 <span style="font-size:0.72rem; opacity:0.86;">${escapeHTML(item.kcal)} · ${item.isOfficial ? "★ B.I Önerisi" : "👤 " + escapeHTML(resolveAuthorDisplayName(item))}</span>
               </div>
@@ -4871,16 +4836,7 @@
         if (again) again.focus();
       }
 
-      if (currentSession.isOffline) {
-        const users = getFallbackUsers();
-        const key = normalizeUsernameKey(currentSession.username);
-        if (users[key]) {
-          users[key].favorites = updatedFavs;
-          saveFallbackUsers(users);
-        }
-      } else {
-        await set(ref(db, `users/${currentSession.uid}/favorites`), updatedFavs).catch(() => {});
-      }
+      await set(ref(db, `users/${currentSession.uid}/favorites`), updatedFavs).catch(reportDbError);
     };
 
     window.renderFavorites = function() {
@@ -4982,36 +4938,14 @@
         updatedAt: Date.now()
       };
 
-      if (currentSession.isOffline) {
-        const id = editId || ("local_prog_" + Date.now());
-        const item = { id, ...programData };
-        cachedPrivatePrograms = cachedPrivatePrograms.filter(p => p.id !== id);
-        cachedPublicPrograms = cachedPublicPrograms.filter(p => p.id !== id);
-        if (isPublic) cachedPublicPrograms.unshift(item);
-        else cachedPrivatePrograms.unshift(item);
-
-        try {
-          localStorage.setItem(STORAGE_PUBLIC_FALLBACK_KEY, JSON.stringify(cachedPublicPrograms));
-          const allPriv = JSON.parse(localStorage.getItem(STORAGE_PRIVATE_FALLBACK_KEY)) || {};
-          allPriv[currentSession.uid] = cachedPrivatePrograms;
-          localStorage.setItem(STORAGE_PRIVATE_FALLBACK_KEY, JSON.stringify(allPriv));
-        } catch {}
-
-        resetCustomForm();
-        updateHeaderBadges();
-        renderCustomPrograms();
-        renderCatalog();
-        renderCommunityDirectory();
-        showToast(isPublic ? "Program herkese açık olarak kaydedildi." : "Özel programınız kaydedildi.");
-        return;
-      }
-
       try {
         if (editId) {
-          if (!isEditingOtherUserProgram) {
-            await remove(ref(db, `private_programs/${targetOwnerUid}/${editId}`)).catch(() => {});
+          const wasPublic = cachedPublicPrograms.some(p => p.id === editId);
+          if (wasPublic && !isPublic) {
+            await remove(ref(db, `public_programs/${editId}`));
+          } else if (!wasPublic && isPublic && !isEditingOtherUserProgram) {
+            await remove(ref(db, `private_programs/${targetOwnerUid}/${editId}`));
           }
-          await remove(ref(db, `public_programs/${editId}`)).catch(() => {});
           const targetPath = isPublic
             ? `public_programs/${editId}`
             : `private_programs/${targetOwnerUid}/${editId}`;
@@ -5033,7 +4967,7 @@
             motto: cachedProfile.motto || getUniqueMottoForUser(`${defaultMyName}_${currentSession.uid}`),
             sport: cachedProfile.sport || sport,
             level: cachedProfile.level || "Orta"
-          }).catch(() => {});
+          }).catch(reportDbError);
         }
 
         resetCustomForm();
@@ -5123,20 +5057,13 @@
         return;
       }
 
-      if (currentSession.isOffline) {
-        cachedPrivatePrograms = cachedPrivatePrograms.filter(p => p.id !== id);
-        cachedPublicPrograms = cachedPublicPrograms.filter(p => p.id !== id);
-        updateHeaderBadges();
-        renderCustomPrograms();
-        renderCatalog();
-        renderCommunityDirectory();
-        showToast("Program silindi.");
-        return;
-      }
-
       const path = isPublic ? `public_programs/${id}` : `private_programs/${ownerUid}/${id}`;
-      await remove(ref(db, path)).catch(() => {});
-      showToast("Program silindi.");
+      try {
+        await remove(ref(db, path));
+        showToast("Program silindi.");
+      } catch (err) {
+        reportDbError(err);
+      }
     };
 
     window.deleteAnyProgram = async function(id, isPublic, anchorId = "") {
@@ -5189,7 +5116,7 @@
           : "";
 
         return `
-          <div class="custom-item ${sportInfo.theme}" role="button" tabindex="0" onclick="openProgramDetail('${safeId}', 'planner-detail-anchor')" onkeydown="handleCardKeydown(event, () => openProgramDetail('${safeId}', 'planner-detail-anchor'))">
+          <div class="custom-item ${sportInfo.theme}" onclick="openProgramDetail('${safeId}', 'planner-detail-anchor')">
             <div class="custom-item-ribbon">
               <span>${sportInfo.emoji} ${escapeHTML(prog.sport)}</span>
               <span>🔥 ${escapeHTML(prog.kcal)}</span>
@@ -5238,42 +5165,24 @@
       document.getElementById("dropdown-user-name").textContent = updatedName;
       syncCommunityBannerWithUserSport();
 
-      if (currentSession.isOffline) {
-        const users = getFallbackUsers();
-        const key = normalizeUsernameKey(currentSession.username);
-        if (users[key]) {
-          users[key].profile = cachedProfile;
-          saveFallbackUsers(users);
+      try {
+        await update(ref(db, `users/${currentSession.uid}`), { profile: cachedProfile });
+        await update(ref(db, `public_users/${currentSession.uid}`), {
+          uid: currentSession.uid,
+          username: currentSession.username,
+          name: updatedName,
+          motto: updatedMotto,
+          sport: updatedSport,
+          level: updatedLevel
+        });
+
+        const myPublic = cachedPublicPrograms.filter(p => p.ownerUid === currentSession.uid);
+        for (const prog of myPublic) {
+          await update(ref(db, `public_programs/${prog.id}`), { ownerName: updatedName, ownerUid: currentSession.uid });
         }
-        if (cachedPublicUsers[currentSession.uid]) {
-          cachedPublicUsers[currentSession.uid] = {
-            ...cachedPublicUsers[currentSession.uid],
-            name: updatedName,
-            motto: updatedMotto,
-            sport: updatedSport,
-            level: updatedLevel
-          };
-        }
-        renderProfileUI();
-        renderCommunityDirectory();
-        renderCatalog();
-        showToast("Sporcu profiliniz güncellendi.");
+      } catch (err) {
+        reportDbError(err);
         return;
-      }
-
-      await update(ref(db, `users/${currentSession.uid}`), { profile: cachedProfile }).catch(() => {});
-      await update(ref(db, `public_users/${currentSession.uid}`), {
-        uid: currentSession.uid,
-        username: currentSession.username,
-        name: updatedName,
-        motto: updatedMotto,
-        sport: updatedSport,
-        level: updatedLevel
-      }).catch(() => {});
-
-      const myPublic = cachedPublicPrograms.filter(p => resolveOwnerUid(p) === currentSession.uid);
-      for (const prog of myPublic) {
-        await update(ref(db, `public_programs/${prog.id}`), { ownerName: updatedName, ownerUid: currentSession.uid }).catch(() => {});
       }
 
       renderProfileUI();
@@ -5368,21 +5277,6 @@
         createdAt: Date.now()
       };
 
-      if (currentSession.isOffline) {
-        const item = { id: "local_q_" + Date.now(), ...qData };
-        cachedQuestions.unshift(item);
-        try {
-          const allQ = JSON.parse(localStorage.getItem(STORAGE_QUESTIONS_FALLBACK_KEY)) || [];
-          allQ.unshift(item);
-          localStorage.setItem(STORAGE_QUESTIONS_FALLBACK_KEY, JSON.stringify(allQ));
-        } catch {}
-        document.getElementById("q-message").value = "";
-        feedback.textContent = "Sorunuz kaydedildi! Yanıtlandığında hemen aşağıda görebilirsiniz.";
-        feedback.className = "support-feedback-banner visible";
-        renderQuestionsSection();
-        return;
-      }
-
       try {
         const newRef = push(ref(db, "questions"));
         await set(newRef, qData);
@@ -5402,11 +5296,15 @@
       const replyText = input.value.trim();
       if (!replyText) return;
 
-      await update(ref(db, `questions/${qId}`), {
-        reply: replyText,
-        repliedAt: Date.now()
-      }).catch(() => {});
-      showToast("Yanıt kullanıcıya gönderildi.");
+      try {
+        await update(ref(db, `questions/${qId}`), {
+          reply: replyText,
+          repliedAt: Date.now()
+        });
+        showToast("Yanıt kullanıcıya gönderildi.");
+      } catch (err) {
+        reportDbError(err);
+      }
     };
 
     window.renderQuestionsSection = function() {
@@ -5466,18 +5364,6 @@
       }
     };
 
-    function renderAll() {
-      populateGoalDropdown();
-      updateHeaderBadges();
-      renderProfileUI();
-      renderCatalog();
-      renderCommunityDirectory();
-      renderSavedBranchesBar();
-      renderFavorites();
-      renderCustomPrograms();
-      renderQuestionsSection();
-    }
-
     const backToTopBtn = document.getElementById("back-to-top");
 if (backToTopBtn) {
   window.addEventListener("scroll", () => {
@@ -5501,7 +5387,7 @@ window.addEventListener("scroll", () => {
             savedName = val.username || (val.profile?.name && val.profile.name !== "Sporcu" ? val.profile.name : savedName);
           }
         } catch {}
-        completeSessionStart({ uid: user.uid, username: savedName, isOffline: false }, true);
+        completeSessionStart({ uid: user.uid, username: savedName }, true);
             } else {
         try {
           localStorage.removeItem(STORAGE_CURRENT_KEY);
