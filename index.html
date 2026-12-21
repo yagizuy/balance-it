@@ -93,6 +93,23 @@
       outline: 3px solid var(--ink);
       outline-offset: 2px;
     }
+    .sport-hover-slot:focus .sport-hover-card,
+    .sport-hover-slot:focus-within .sport-hover-card {
+      z-index: 60;
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: #FFFFFF;
+    }
+    .sport-hover-slot:focus .sport-hover-panel,
+    .sport-hover-slot:focus-within .sport-hover-panel {
+      grid-template-rows: 1fr;
+    }
+    .sport-hover-slot:focus .sport-hover-panel-inner,
+    .sport-hover-slot:focus-within .sport-hover-panel-inner {
+      padding: 0.85rem 0.95rem 1rem;
+      opacity: 1;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+    }
     .modern-search-input-row input:focus-visible {
       outline: 2px solid var(--ink);
       outline-offset: 1px;
@@ -3316,6 +3333,7 @@
     let selectedSavedBranch = "all";
     let selectedCommunitySport = "all";
     let activePublicAthleteUid = null;
+    let athleteProfileReturnTab = "sporcular";
     let activeListenerRefs = [];
     let adminQuestionsListenerAttached = false;
     let catalogHideTimer = null;
@@ -4120,6 +4138,7 @@
 
       selectedCommunitySport = "all";
       activePublicAthleteUid = null;
+      athleteProfileReturnTab = "sporcular";
       const commSearch = document.getElementById("community-search-input");
       if (commSearch) commSearch.value = "";
       const commSort = document.getElementById("community-sort-select");
@@ -4386,11 +4405,19 @@
       }
 
             const activeCard = event && event.currentTarget;
+      const isKeyboardActivation = event && event.type === "keydown";
       if (event && event.type === "click" && activeCard && typeof activeCard.blur === "function") {
         activeCard.blur();
-      } 
+      }
 
       syncBranchSelectionUI(selectedCatalogSports.length > 0);
+
+      if (isKeyboardActivation && selectedCatalogSports.length > 0) {
+        setTimeout(() => {
+          const firstTitleBtn = document.querySelector("#catalog-grid .card-title-btn");
+          if (firstTitleBtn) firstTitleBtn.focus();
+        }, 60);
+      }
     };
 
     window.clearAllBranchSelections = function() {
@@ -4675,7 +4702,7 @@
       }).join("");
     };
 
-    window.openPublicAthletePage = function(uid, fallbackName = "") {
+    window.openPublicAthletePage = function(uid, fallbackName = "", returnTab = "") {
       let resolvedUid = uid;
       if (!resolvedUid && fallbackName) {
         resolvedUid = resolveOwnerUid({ ownerName: fallbackName });
@@ -4684,6 +4711,17 @@
         resolvedUid = currentSession.uid;
       }
       if (!resolvedUid) return;
+
+      const activeSec = document.querySelector(".page-section.active");
+      if (returnTab) {
+        athleteProfileReturnTab = returnTab;
+      } else if (activeSec && activeSec.id === "tab-katalog") {
+        athleteProfileReturnTab = "katalog";
+      } else if (activeSec && activeSec.id === "tab-favoriler") {
+        athleteProfileReturnTab = "favoriler";
+      } else {
+        athleteProfileReturnTab = "sporcular";
+      }
 
       activePublicAthleteUid = resolvedUid;
 
@@ -4704,7 +4742,9 @@
     };
 
     window.closePublicAthletePage = function() {
+      const returnTo = athleteProfileReturnTab || "sporcular";
       activePublicAthleteUid = null;
+      athleteProfileReturnTab = "sporcular";
       const dirView = document.getElementById("community-directory-view");
       const profView = document.getElementById("community-athlete-profile-view");
       if (profView) {
@@ -4712,6 +4752,18 @@
         profView.innerHTML = "";
       }
       if (dirView) dirView.style.display = "block";
+
+      if (returnTo === "katalog" || returnTo === "favoriler") {
+        document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === returnTo);
+        });
+        const targetSec = document.getElementById("tab-" + returnTo);
+        if (targetSec) targetSec.classList.add("active");
+        window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+        return;
+      }
+
       renderCommunityDirectory();
     };
 
@@ -4765,7 +4817,7 @@
       container.innerHTML = `
         <div class="public-athlete-page">
           <div style="margin-bottom:1rem;">
-            <button type="button" class="btn btn-secondary" onclick="closePublicAthletePage()">← Tüm Sporculara Dön</button>
+            <button type="button" class="btn btn-secondary" onclick="closePublicAthletePage()">${athleteProfileReturnTab === "katalog" ? "← Ana Sayfaya Dön" : (athleteProfileReturnTab === "favoriler" ? "← Kaydedilenlere Dön" : "← Tüm Sporculara Dön")}</button>
           </div>
 
           <div class="public-athlete-header ${sportInfo.theme}">
