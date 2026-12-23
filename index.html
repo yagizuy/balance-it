@@ -2585,7 +2585,7 @@
               <div class="split-editor-row">
                 <div class="field-group">
                   <label for="custom-title">3. Program Başlığı</label>
-                  <input type="text" id="custom-title" required placeholder="Örn: Haftalık Sıçrama ve Kuvvet" />
+                  <input type="text" id="custom-title" maxlength="80" required placeholder="Örn: Haftalık Sıçrama ve Kuvvet" />
                 </div>
 
                 <div class="field-group">
@@ -2690,7 +2690,7 @@
             <form id="profile-form" onsubmit="saveProfile(event)">
               <div class="field-group">
                 <label for="prof-name">Ad Soyad / Sporcu Rumuzu</label>
-                <input type="text" id="prof-name" required />
+                <input type="text" id="prof-name" maxlength="40" required />
               </div>
 
               <div class="field-group">
@@ -2849,7 +2849,7 @@
             <form onsubmit="submitQuestion(event)">
               <div class="field-group">
                 <label for="q-name">Adınız</label>
-                <input type="text" id="q-name" required placeholder="Adınız Soyadınız" />
+                <input type="text" id="q-name" maxlength="40" required placeholder="Adınız Soyadınız" />
               </div>
               <div class="field-group">
                 <label for="q-sport">İlgili Branş</label>
@@ -2863,7 +2863,7 @@
               </div>
               <div class="field-group">
                 <label for="q-message">Sorunuz</label>
-                <textarea id="q-message" rows="4" required placeholder="Antrenman veya beslenme ile ilgili sorunuzu yazın..."></textarea>
+                <textarea id="q-message" rows="4" maxlength="1000" required placeholder="Antrenman veya beslenme ile ilgili sorunuzu yazın..."></textarea>
               </div>
               <button type="submit" class="btn" style="width:100%;">Soruyu Gönder</button>
             </form>
@@ -3839,6 +3839,14 @@
           await remove(ref(db, `private_programs/${uid}`));
           await remove(ref(db, `public_users/${uid}`));
           await remove(ref(db, `users/${uid}`));
+          const myQuestionsSnap = await get(query(ref(db, "questions"), orderByChild("uid"), equalTo(uid)));
+          if (myQuestionsSnap.exists()) {
+            const deleteJobs = [];
+            myQuestionsSnap.forEach(child => {
+              deleteJobs.push(remove(ref(db, `questions/${child.key}`)));
+            });
+            await Promise.all(deleteJobs);
+          }
           await remove(ref(db, `usernames/${userKey}`));
           await deleteUser(auth.currentUser);
         } catch (err) {
@@ -4292,7 +4300,7 @@
 
       const rightBadgesHTML = prog.isOfficial
         ? `<span class="bi-badge bi-rec">★ B.I Önerisi</span><span class="bi-badge">${escapeHTML(prog.level)}</span>`
-        : `<button type="button" class="ribbon-author-btn" title="${escapeHTML(displayAuthor)} profilini gör" onclick="event.stopPropagation(); openPublicAthletePage('${escapeHTML(targetUid)}', '${escapeHTML(displayAuthor)}')">${escapeHTML(displayAuthor)}</button><span class="ribbon-globe-icon" title="Herkese Açık" aria-label="Herkese Açık">🌐</span>`;
+        : `<button type="button" class="ribbon-author-btn" title="${escapeHTML(displayAuthor)} profilini gör" data-action="open-athlete" data-uid="${escapeHTML(targetUid)}" data-name="${escapeHTML(displayAuthor)}">${escapeHTML(displayAuthor)}</button><span class="ribbon-globe-icon" title="Herkese Açık" aria-label="Herkese Açık">🌐</span>`;
 
       const authorLineHTML = "";
 
@@ -4308,13 +4316,13 @@
 
       const adminControlsHTML = showAdminControls
         ? `<div class="admin-card-actions">
-             <button type="button" class="btn-admin-subtle-edit" onclick="event.stopPropagation(); editAnyProgram('${safeId}', ${prog.isPublic})">Düzenle</button>
-             <button type="button" class="btn-admin-subtle-delete" onclick="event.stopPropagation(); deleteAnyProgram('${safeId}', ${prog.isPublic}, '${escapeHTML(anchorId)}')">Sil</button>
+             <button type="button" class="btn-admin-subtle-edit" data-action="edit-any-program" data-id="${safeId}" data-public="${prog.isPublic}">Düzenle</button>
+             <button type="button" class="btn-admin-subtle-delete" data-action="delete-any-program" data-id="${safeId}" data-public="${prog.isPublic}" data-anchor="${escapeHTML(anchorId)}">Sil</button>
            </div>`
         : "";
 
       return `
-        <article class="program-card ${prog.theme}" onclick="openProgramDetail('${safeId}', '${escapeHTML(anchorId)}')">
+        <article class="program-card ${prog.theme}" data-action="open-detail" data-id="${safeId}" data-anchor="${escapeHTML(anchorId)}">
           <div class="card-ribbon">
             <span class="ribbon-sport-label">${sportInfo.emoji} ${escapeHTML(prog.sport)}</span>
             <div class="ribbon-right-badges">
@@ -4322,7 +4330,7 @@
             </div>
           </div>
           <div class="card-body">
-            <h3 class="card-title"><button type="button" class="card-title-btn" onclick="event.stopPropagation(); openProgramDetail('${safeId}', '${escapeHTML(anchorId)}')">${escapeHTML(prog.title)}</button></h3>
+            <h3 class="card-title"><button type="button" class="card-title-btn" data-action="open-detail" data-id="${safeId}" data-anchor="${escapeHTML(anchorId)}">${escapeHTML(prog.title)}</button></h3>
             ${authorLineHTML}
             ${summaryHTML}
             <div class="meta-pills">
@@ -4333,7 +4341,7 @@
           </div>
           <div class="card-footer">
             <span class="card-open-hint">Programı İncele</span>
-            <button type="button" class="btn btn-fav ${isSaved ? "saved" : ""}" data-fav-id="${safeId}" style="padding:0.36rem 0.68rem; font-size:0.77rem;" onclick="event.stopPropagation(); toggleFavorite('${safeId}')">
+            <button type="button" class="btn btn-fav ${isSaved ? "saved" : ""}" data-fav-id="${safeId}" style="padding:0.36rem 0.68rem; font-size:0.77rem;" data-action="toggle-fav">
               ${isSaved ? "★ Kaydedildi" : "☆ Kaydet"}
             </button>
           </div>
@@ -4544,7 +4552,7 @@
 
       const authorPillHTML = prog.isOfficial
         ? `<span class="pill ${pillThemeClass}">★ B.I Önerisi</span>`
-        : `<span class="pill ${pillThemeClass}">👤 <button type="button" class="author-link" onclick="openPublicAthletePage('${escapeHTML(targetUid)}', '${escapeHTML(displayAuthor)}')">${escapeHTML(displayAuthor)}</button></span>
+        : `<span class="pill ${pillThemeClass}">👤 <button type="button" class="author-link" data-action="open-athlete" data-uid="${escapeHTML(targetUid)}" data-name="${escapeHTML(displayAuthor)}">${escapeHTML(displayAuthor)}</button></span>
           ${prog.isPublic ? `<span class="detail-globe-plain" title="Herkese Açık" aria-label="Herkese Açık">🌐</span>` : ""}`;
 
       const cleanDetailSummary = (prog.summary || "").trim();
@@ -4554,8 +4562,8 @@
         : "";
 
       const manageButtonsHTML = canManage
-        ? `<button type="button" class="btn-admin-subtle-edit" style="width:auto; padding:0.42rem 0.78rem; font-size:0.79rem;" onclick="editAnyProgram('${safeId}', ${prog.isPublic})">Düzenle</button>
-           <button type="button" class="btn-admin-subtle-delete" style="width:auto; padding:0.42rem 0.78rem; font-size:0.79rem;" onclick="deleteAnyProgram('${safeId}', ${prog.isPublic}, '${escapeHTML(anchorId)}')">Sil</button>`
+        ? `<button type="button" class="btn-admin-subtle-edit" style="width:auto; padding:0.42rem 0.78rem; font-size:0.79rem;" data-action="edit-any-program" data-id="${safeId}" data-public="${prog.isPublic}">Düzenle</button>
+           <button type="button" class="btn-admin-subtle-delete" style="width:auto; padding:0.42rem 0.78rem; font-size:0.79rem;" data-action="delete-any-program" data-id="${safeId}" data-public="${prog.isPublic}" data-anchor="${escapeHTML(anchorId)}">Sil</button>`
         : "";
 
       anchor.innerHTML = `
@@ -4568,7 +4576,7 @@
             </div>
             <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
               ${manageButtonsHTML}
-              <button type="button" class="btn btn-close-panel" onclick="closeDetailPanel('${escapeHTML(anchorId)}')">✕ Kapat</button>
+              <button type="button" class="btn btn-close-panel" data-action="close-detail" data-anchor="${escapeHTML(anchorId)}">✕ Kapat</button>
             </div>
           </div>
 
@@ -4577,7 +4585,7 @@
               <h3 style="font-size:1.3rem; font-weight:900;">${escapeHTML(prog.title)}</h3>
               ${detailSummaryHTML}
             </div>
-            <button type="button" class="btn btn-fav ${isSaved ? "saved" : ""}" onclick="toggleFavorite('${safeId}'); openProgramDetail('${safeId}', '${escapeHTML(anchorId)}');">
+            <button type="button" class="btn btn-fav ${isSaved ? "saved" : ""}" data-action="toggle-fav-detail" data-fav-id="${safeId}" data-anchor="${escapeHTML(anchorId)}">
               ${isSaved ? "★ Kaydedildi" : "☆ Programı Kaydet"}
             </button>
           </div>
@@ -4706,7 +4714,7 @@
         const safeUid = escapeHTML(u.uid);
 
         return `
-          <article class="athlete-card ${sportInfo.theme}" onclick="openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}')">
+          <article class="athlete-card ${sportInfo.theme}" data-action="open-athlete" data-uid="${safeUid}" data-name="${escapeHTML(u.displayName)}">
             <div class="athlete-card-top">
               <div class="athlete-avatar-circle">${escapeHTML(initial)}</div>
               <div class="athlete-top-info">
@@ -4725,7 +4733,7 @@
                 <span class="athlete-count-dot" aria-hidden="true"></span>
                 <span>${u.publicCount} herkese açık program</span>
               </span>
-              <button type="button" class="athlete-view-btn" aria-label="${escapeHTML(u.displayName)} profilini aç" onclick="event.stopPropagation(); openPublicAthletePage('${safeUid}', '${escapeHTML(u.displayName)}')">Profili Aç →</button>
+              <button type="button" class="athlete-view-btn" aria-label="${escapeHTML(u.displayName)} profilini aç" data-action="open-athlete" data-uid="${safeUid}" data-name="${escapeHTML(u.displayName)}">Profili Aç →</button>
             </div>
           </article>
         `;
@@ -4894,14 +4902,14 @@
         const miniItemsHTML = items.length === 0
           ? `<div style="font-size:0.78rem; color:rgba(255,255,255,0.88); padding:0.35rem 0;">Bu branşta henüz kayıtlı program yok.</div>`
           : items.map(item => `
-              <div class="saved-mini-row" onclick="event.stopPropagation(); openProgramDetail('${escapeHTML(item.id)}', 'saved-detail-anchor')">
+              <div class="saved-mini-row" data-action="open-detail" data-id="${escapeHTML(item.id)}" data-anchor="saved-detail-anchor">
                 <strong style="display:block; font-size:0.81rem;">${escapeHTML(item.title)}</strong>
                 <span style="font-size:0.72rem; opacity:0.86;">${escapeHTML(item.kcal)} · ${item.isOfficial ? "★ B.I Önerisi" : "👤 " + escapeHTML(resolveAuthorDisplayName(item))}</span>
               </div>
             `).join("");
 
         return `
-          <div class="saved-horiz-box ${isSelected ? "selected-saved-branch" : ""}" data-sport="${escapeHTML(sport)}" role="button" tabindex="0" aria-pressed="${isSelected ? "true" : "false"}" onclick="toggleSavedBranchFilter('${escapeHTML(sport)}')" onkeydown="handleCardKeydown(event, () => toggleSavedBranchFilter('${escapeHTML(sport)}'))">
+          <div class="saved-horiz-box ${isSelected ? "selected-saved-branch" : ""}" data-sport="${escapeHTML(sport)}" role="button" tabindex="0" aria-pressed="${isSelected ? "true" : "false"}" data-action="toggle-saved-branch" data-sport="${escapeHTML(sport)}">
             <div class="saved-horiz-card">
               <div class="saved-card-photo">
                 <img src="${escapeHTML(info.photo)}" alt="${escapeHTML(sport)}" loading="lazy" />
@@ -5257,7 +5265,7 @@
           : "";
 
         return `
-          <div class="custom-item ${sportInfo.theme}" onclick="openProgramDetail('${safeId}', 'planner-detail-anchor')">
+          <div class="custom-item ${sportInfo.theme}" data-action="open-detail" data-id="${safeId}" data-anchor="planner-detail-anchor">
             <div class="custom-item-ribbon">
               <span>${sportInfo.emoji} ${escapeHTML(prog.sport)}</span>
               <span>🔥 ${escapeHTML(prog.kcal)}</span>
@@ -5270,9 +5278,9 @@
               ${subtitleHTML}
               <p style="font-size:0.81rem; color:var(--ink-muted);">${(prog.training || []).length} antrenman adımı · ${(prog.nutrition || []).length} beslenme öğünü</p>
               <div class="item-actions">
-                <button type="button" class="btn btn-secondary" style="padding:0.32rem 0.65rem; font-size:0.76rem;" onclick="event.stopPropagation(); openProgramDetail('${safeId}', 'planner-detail-anchor')">Detayı Aç</button>
-                <button type="button" class="btn btn-secondary" style="padding:0.32rem 0.65rem; font-size:0.76rem;" onclick="event.stopPropagation(); editCustomProgram('${safeId}', ${prog.isPublic})">Düzenle</button>
-                <button type="button" class="btn btn-danger" style="padding:0.32rem 0.65rem; font-size:0.76rem;" onclick="event.stopPropagation(); deleteCustomProgram('${safeId}', ${prog.isPublic})">Sil</button>
+                <button type="button" class="btn btn-secondary" style="padding:0.32rem 0.65rem; font-size:0.76rem;" data-action="open-detail" data-id="${safeId}" data-anchor="planner-detail-anchor">Detayı Aç</button>
+                <button type="button" class="btn btn-secondary" style="padding:0.32rem 0.65rem; font-size:0.76rem;" data-action="edit-custom-program" data-id="${safeId}" data-public="${prog.isPublic}">Düzenle</button>
+                <button type="button" class="btn btn-danger" style="padding:0.32rem 0.65rem; font-size:0.76rem;" data-action="delete-custom-program" data-id="${safeId}" data-public="${prog.isPublic}">Sil</button>
               </div>
             </div>
           </div>
@@ -5520,9 +5528,9 @@
                 ${deletedNote}
                 ${q.reply ? `<div class="support-reply-box" style="margin-bottom:0.5rem;"><strong>Mevcut Yanıt:</strong> ${escapeHTML(q.reply)}</div>` : ""}
                 <div class="admin-reply-row">
-                  <input type="text" id="admin-reply-input-${safeId}" placeholder="Yanıt yazın..." value="${escapeHTML(q.reply || "")}" />
-                  <button type="button" class="btn" style="padding:0.42rem 0.85rem; font-size:0.8rem;" onclick="sendAdminReply('${safeId}')">Yanıtla</button>
-                  <button type="button" class="btn btn-close-panel" style="padding:0.42rem 0.85rem; font-size:0.8rem;" onclick="deleteAdminQuestion('${safeId}')">Sil</button>
+                  <input type="text" id="admin-reply-input-${safeId}" maxlength="1000" placeholder="Yanıt yazın..." value="${escapeHTML(q.reply || "")}" />
+                  <button type="button" class="btn" style="padding:0.42rem 0.85rem; font-size:0.8rem;" data-action="admin-reply" data-id="${safeId}">Yanıtla</button>
+                  <button type="button" class="btn btn-close-panel" style="padding:0.42rem 0.85rem; font-size:0.8rem;" data-action="admin-delete-question" data-id="${safeId}">Sil</button>
                 </div>
               </div>
             `;
@@ -5543,6 +5551,80 @@ if (backToTopBtn) {
 window.addEventListener("scroll", () => {
   if (window.scrollX > 0) window.scrollTo(0, window.scrollY);
 }, { passive: true });
+
+    /* MERKEZİ EVENT DELEGATION (XSS & Kesme İşareti Güvenliği) */
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-action]");
+      if (!el) return;
+
+      const action = el.dataset.action;
+      const id = el.dataset.id || "";
+      const uid = el.dataset.uid || "";
+      const name = el.dataset.name || "";
+      const anchor = el.dataset.anchor || "catalog-detail-anchor";
+      const isPublic = el.dataset.public === "true";
+
+      switch (action) {
+        case "open-athlete":
+          e.stopPropagation();
+          window.openPublicAthletePage(uid, name);
+          break;
+        case "open-detail":
+          e.stopPropagation();
+          window.openProgramDetail(id, anchor);
+          break;
+        case "close-detail":
+          e.stopPropagation();
+          window.closeDetailPanel(anchor);
+          break;
+        case "toggle-fav":
+          e.stopPropagation();
+          window.toggleFavorite(el.dataset.favId);
+          break;
+        case "toggle-fav-detail":
+          e.stopPropagation();
+          window.toggleFavorite(el.dataset.favId);
+          window.openProgramDetail(el.dataset.favId, anchor);
+          break;
+        case "edit-any-program":
+          e.stopPropagation();
+          window.editAnyProgram(id, isPublic);
+          break;
+        case "delete-any-program":
+          e.stopPropagation();
+          window.deleteAnyProgram(id, isPublic, anchor);
+          break;
+        case "edit-custom-program":
+          e.stopPropagation();
+          window.editCustomProgram(id, isPublic);
+          break;
+        case "delete-custom-program":
+          e.stopPropagation();
+          window.deleteCustomProgram(id, isPublic);
+          break;
+        case "toggle-saved-branch":
+          window.toggleSavedBranchFilter(el.dataset.sport);
+          break;
+        case "admin-reply":
+          e.stopPropagation();
+          window.sendAdminReply(id);
+          break;
+        case "admin-delete-question":
+          e.stopPropagation();
+          window.deleteAdminQuestion(id);
+          break;
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const el = e.target.closest('[data-action="toggle-saved-branch"]');
+      if (el && e.target === el) {
+        e.preventDefault();
+        window.toggleSavedBranchFilter(el.dataset.sport);
+      }
+    });
+
     /* BAŞLANGIÇ OTURUM YÖNETİMİ */
     onAuthStateChanged(auth, async (user) => {
       if (user) {
