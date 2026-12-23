@@ -5409,17 +5409,34 @@
       document.getElementById("stat-tdee").textContent = `${tdee} kcal`;
       document.getElementById("stat-target").textContent = `${target} kcal`;
 
-      let carbPct = 50, protPct = 25, fatPct = 25;
-      if (p.sport === "Vücut Geliştirme" || p.goal === "bulk") { carbPct = 45; protPct = 32; fatPct = 23; }
-      if (p.goal === "cut") { carbPct = 40; protPct = 35; fatPct = 25; }
+      const weightKg = p.weight || 65;
+      let protPerKg = 1.6;
+      if (p.sport === "Vücut Geliştirme" || p.goal === "bulk") protPerKg = 1.8;
+      if (p.goal === "cut") protPerKg = 2.0;
+
+      const protG = Math.round(weightKg * protPerKg);
+      const protKcal = protG * 4;
+
+      const minFatG = Math.round(weightKg * 0.8);
+      const targetFatG = Math.round((target * 0.25) / 9);
+      const fatG = Math.max(minFatG, targetFatG);
+      const fatKcal = fatG * 9;
+
+      const carbKcal = Math.max(0, target - protKcal - fatKcal);
+      const carbG = Math.round(carbKcal / 4);
+
+      const totalMacroKcal = (carbG * 4) + (protG * 4) + (fatG * 9) || 1;
+      const carbPct = Math.round(((carbG * 4) / totalMacroKcal) * 100);
+      const protPct = Math.round(((protG * 4) / totalMacroKcal) * 100);
+      const fatPct = Math.max(0, 100 - carbPct - protPct);
 
       document.getElementById("bar-carb").style.width = `${carbPct}%`;
       document.getElementById("bar-prot").style.width = `${protPct}%`;
       document.getElementById("bar-fat").style.width = `${fatPct}%`;
 
-      document.getElementById("legend-carb").textContent = `Karbonhidrat: ${Math.round((target * carbPct / 100) / 4)}g`;
-      document.getElementById("legend-prot").textContent = `Protein: ${Math.round((target * protPct / 100) / 4)}g`;
-      document.getElementById("legend-fat").textContent = `Sağlıklı Yağ: ${Math.round((target * fatPct / 100) / 9)}g`;
+      document.getElementById("legend-carb").textContent = `Karbonhidrat: ${carbG}g`;
+      document.getElementById("legend-prot").textContent = `Protein: ${protG}g`;
+      document.getElementById("legend-fat").textContent = `Sağlıklı Yağ: ${fatG}g`;
 
       const advices = {
         "Bale": "Bale antrenmanlarında yüksek esneklik ve denge için yeterli kalsiyum, D vitamini ve kompleks karbonhidrat alımını ihmal etmeyin.",
