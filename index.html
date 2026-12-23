@@ -3756,6 +3756,7 @@
         }
       } catch {}
 
+      resetAuthFormUI();
       document.getElementById("auth-overlay").classList.add("hidden");
       document.getElementById("current-user-label").textContent = cleanName;
       document.getElementById("dropdown-user-name").textContent = cleanName;
@@ -3800,6 +3801,34 @@
       window.scrollTo({ top: 0, behavior: "auto" });
     }
 
+    function resetAuthFormUI() {
+      const form = document.getElementById("auth-form");
+      if (form) form.reset();
+
+      const userEl = document.getElementById("auth-username");
+      const pwdEl = document.getElementById("auth-password");
+      const pwdConfirmEl = document.getElementById("auth-password-confirm");
+      const rememberEl = document.getElementById("auth-remember");
+
+      if (userEl) userEl.value = "";
+      if (pwdEl) {
+        pwdEl.value = "";
+        pwdEl.type = "password";
+      }
+      if (pwdConfirmEl) {
+        pwdConfirmEl.value = "";
+        pwdConfirmEl.type = "password";
+      }
+      if (rememberEl) rememberEl.checked = true;
+
+      document.querySelectorAll("#auth-form .toggle-pwd-btn").forEach(btn => {
+        btn.textContent = "👁";
+      });
+
+      hideAuthError();
+      switchAuthMode("login");
+    }
+
     window.logoutUser = async function() {
       detachRealtimeListeners();
       try {
@@ -3813,9 +3842,7 @@
 
       resetAppStateOnLogout();
 
-      document.getElementById("auth-form").reset();
-      document.getElementById("auth-remember").checked = true;
-      switchAuthMode("login");
+      resetAuthFormUI();
       document.getElementById("auth-overlay").classList.remove("hidden");
       showToast("Hesaptan çıkış yapıldı.");
     };
@@ -3863,6 +3890,7 @@
       } catch {}
 
       resetAppStateOnLogout();
+      resetAuthFormUI();
       document.getElementById("auth-overlay").classList.remove("hidden");
       showToast(needsRelogin
         ? "Verileriniz silindi. Hesap kaydı için yeniden giriş yapıp tekrar silmeyi deneyin."
@@ -5456,6 +5484,22 @@
       }
     };
 
+    window.deleteMyQuestion = async function(qId) {
+      if (!currentSession) return;
+      const targetQ = cachedQuestions.find(q => q.id === qId);
+      if (!targetQ || (targetQ.uid !== currentSession.uid && !isAdminUser)) {
+        showToast("Yalnızca kendi sorularınızı silebilirsiniz.");
+        return;
+      }
+      if (!confirm("Bu soruyu kalıcı olarak silmek istediğinize emin misiniz?")) return;
+      try {
+        await remove(ref(db, `questions/${qId}`));
+        showToast("Sorunuz silindi.");
+      } catch (err) {
+        reportDbError(err);
+      }
+    };
+
     window.deleteAdminQuestion = async function(qId) {
       if (!isAdminUser) return;
       if (!confirm("Bu soruyu kalıcı olarak silmek istediğinize emin misiniz?")) return;
@@ -5485,11 +5529,15 @@
               ? `<div class="support-reply-box"><strong>Balance It Destek Yanıtı:</strong> ${escapeHTML(q.reply)}</div>`
               : `<div class="support-reply-box pending">⏳ Sorunuz inceleme sırasındadır.</div>`;
 
+            const safeQId = escapeHTML(q.id);
             return `
               <div style="background:var(--parcel-light); border:1px solid var(--border); border-radius:8px; padding:0.9rem 1rem; margin-bottom:0.75rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
                   <span class="pill ${sportInfo.pillTheme}">${sportInfo.emoji} ${escapeHTML(q.sport)}</span>
-                  <span style="font-size:0.74rem; color:var(--ink-muted);">${new Date(q.createdAt || Date.now()).toLocaleDateString("tr-TR")}</span>
+                  <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span style="font-size:0.74rem; color:var(--ink-muted);">${new Date(q.createdAt || Date.now()).toLocaleDateString("tr-TR")}</span>
+                    <button type="button" class="btn btn-danger" style="padding:0.2rem 0.55rem; font-size:0.72rem; min-height:auto;" data-action="user-delete-question" data-id="${safeQId}">Sil</button>
+                  </div>
                 </div>
                 <p style="font-size:0.88rem; font-weight:600; color:var(--ink);">${escapeHTML(q.message)}</p>
                 ${replyHTML}
@@ -5609,6 +5657,10 @@ window.addEventListener("scroll", () => {
           e.stopPropagation();
           window.sendAdminReply(id);
           break;
+        case "user-delete-question":
+          e.stopPropagation();
+          window.deleteMyQuestion(id);
+          break;
         case "admin-delete-question":
           e.stopPropagation();
           window.deleteAdminQuestion(id);
@@ -5643,6 +5695,7 @@ window.addEventListener("scroll", () => {
           sessionStorage.removeItem(STORAGE_CURRENT_KEY);
           localStorage.removeItem(STORAGE_USERS_FALLBACK_KEY);
         } catch {}
+        resetAuthFormUI();
         document.getElementById("auth-overlay").classList.remove("hidden");
       }
     });
