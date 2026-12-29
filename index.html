@@ -2725,8 +2725,59 @@
       color: #FFFFFF;
       border-color: #C93C37;
     }
-    html[data-theme="dark"] .btn-studio-submit {
+    html[data-theme="dark"] .btn.btn-studio-submit {
       color: #FFFFFF;
+    }
+    html[data-theme="dark"] .btn.btn-studio-submit.theme-bale {
+      background-color: #6E2228;
+      border-color: #6E2228;
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .btn.btn-studio-submit.theme-basketbol {
+      background-color: var(--basket);
+      border-color: var(--basket);
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .btn.btn-studio-submit.theme-futbol {
+      background-color: var(--futbol);
+      border-color: var(--futbol);
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .btn.btn-studio-submit.theme-tenis {
+      background-color: var(--tenis-dark);
+      border-color: var(--tenis-dark);
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .btn.btn-studio-submit.theme-vg {
+      background-color: var(--vg);
+      border-color: var(--vg);
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .btn.hero-secondary-btn {
+      background-color: var(--parcel-warm);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    html[data-theme="dark"] .editorial-hero.hero-colored .btn.hero-secondary-btn {
+      background-color: rgba(0, 0, 0, 0.28);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+    html[data-theme="dark"] .sport-hover-slot.selected-branch .sport-hover-card,
+    html[data-theme="dark"] .saved-horiz-box.selected-saved-branch .saved-horiz-card {
+      border-color: #ECEAE6;
+      box-shadow: 0 0 0 3px rgba(236, 234, 230, 0.32);
+    }
+    html[data-theme="dark"] .vis-choice-card.active {
+      box-shadow: 0 0 0 2px rgba(236, 234, 230, 0.22);
+    }
+    html[data-theme="dark"] .modern-search-clear-btn:hover {
+      background-color: var(--ink);
+      color: #1E2023;
+    }
+    html[data-theme="dark"] .skip-link {
+      background-color: #ECEAE6;
+      color: #1E2023;
     }
     html[data-theme="dark"] .nav-btn.active,
     html[data-theme="dark"] .nav-btn.nav-btn-subtle.active {
@@ -4237,6 +4288,7 @@
       const trigger = document.getElementById("account-menu-trigger");
       const dropdown = wrap ? wrap.querySelector(".account-dropdown") : null;
       const isOpen = wrap.classList.toggle("open");
+      if (typeof window.closeThemeSubmenu === "function") window.closeThemeSubmenu();
       if (isOpen && dropdown && trigger) {
         const rect = trigger.getBoundingClientRect();
         const dropW = 245;
