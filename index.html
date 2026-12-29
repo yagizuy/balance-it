@@ -2111,6 +2111,229 @@
       cursor: pointer;
       border-radius: 4px;
     }
+  
+    /* ===== V2 KULLANILABİLİRLİK İYİLEŞTİRMELERİ (P1-P6 & TABLET/MOBİL DÜZELTMELERİ) ===== */
+    .account-dropdown { max-width: calc(100vw - 24px); }
+    .account-dropdown.align-left { left: 0; right: auto; }
+
+    /* P2: Profil hedef kalori belirgin vurgu + kısayol */
+    .stat-box-target {
+      background: linear-gradient(135deg, rgba(70, 21, 25, 0.08), rgba(70, 21, 25, 0.02));
+      border: 2px solid var(--bale);
+      position: relative;
+    }
+    .stat-box-target strong { color: var(--bale); font-size: 1.32rem; }
+    .stat-box-target.target-pulse {
+      animation: targetHighlightPulse 0.9s ease;
+    }
+    @keyframes targetHighlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(70, 21, 25, 0.45); transform: scale(1); }
+      45% { box-shadow: 0 0 0 8px rgba(70, 21, 25, 0); transform: scale(1.03); }
+      100% { box-shadow: 0 0 0 0 rgba(70, 21, 25, 0); transform: scale(1); }
+    }
+    .profile-target-callout {
+      display: none;
+      margin-bottom: 0.9rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 10px;
+      background-color: #EFE6E7;
+      border-left: 4px solid var(--bale);
+      color: var(--ink);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .profile-target-callout.show { display: block; }
+    .profile-manage-shortcut {
+      margin-top: 1rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    /* P3: SSS iki zaman bilgisini görsel olarak ayıran kart listesi */
+    .faq-timing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: 0.65rem;
+    }
+    .faq-timing-item {
+      background-color: var(--parcel-mid);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--bale);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .faq-timing-item strong {
+      display: block;
+      color: var(--bale);
+      margin-bottom: 0.2rem;
+      font-size: 0.86rem;
+    }
+    @media (max-width: 600px) {
+      .faq-timing-grid { grid-template-columns: 1fr; }
+    }
+
+    /* P4: Silme onay penceresi (Modal) */
+    .confirm-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 28, 26, 0.56);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1200;
+    }
+    .confirm-modal-overlay.open { display: flex; }
+    .confirm-modal-box {
+      width: 100%;
+      max-width: 410px;
+      background: var(--parcel-light);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      padding: 1.35rem 1.4rem;
+    }
+    .confirm-modal-box h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 0.45rem;
+    }
+    .confirm-modal-box p {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      margin-bottom: 1.1rem;
+    }
+    .confirm-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+    }
+
+    /* P5 & P6: Program Oluştur zorunlu/isteğe bağlı ayrımı, aktif kalori çipi & doğrulama uyarısı */
+    .req-star { color: var(--danger-red); font-weight: 800; margin-left: 2px; }
+    .opt-tag {
+      display: inline-block;
+      margin-left: 0.35rem;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      background: var(--parcel-warm);
+      color: var(--ink-muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+    .kcal-chip.active {
+      background-color: var(--ink);
+      color: var(--parcel-light);
+      border-color: var(--ink);
+    }
+    .studio-validation-msg {
+      display: none;
+      margin: 0.25rem 0 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      background: #FDECEC;
+      border: 1px solid #F2B8B5;
+      color: #8C1D18;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+    .studio-validation-msg.show { display: block; }
+
+    /* Ek-4: Alt başlığı olmayan kartlarda otomatik önizleme metni */
+    .card-summary.auto-preview {
+      color: var(--ink-muted);
+      font-size: 0.83rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Ek-1: Tablet yatay dahil TÜM dokunmatik cihazlarda yapışık hover paneli engelle */
+    @media (hover: none), (pointer: coarse) {
+      .hint-hover { display: none !important; }
+      .hint-touch { display: inline !important; }
+      .sport-hover-slot:hover .sport-hover-card,
+      .sport-hover-slot:focus-visible .sport-hover-card,
+      .saved-horiz-box:hover .saved-horiz-card,
+      .saved-horiz-box:focus-visible .saved-horiz-card {
+        transform: none !important;
+      }
+      .saved-horiz-dropdown,
+      .saved-horiz-box:hover .saved-horiz-dropdown,
+      .saved-horiz-box:focus-visible .saved-horiz-dropdown {
+        display: none !important;
+      }
+    }
+    @media (hover: none) and (min-width: 1051px), (pointer: coarse) and (min-width: 1051px) {
+      .sport-hover-panel,
+      .sport-hover-slot:hover .sport-hover-panel,
+      .sport-hover-slot:focus-visible .sport-hover-panel {
+        display: none !important;
+      }
+    }
+
+    /* Ek-2: Dikey tablette (601px-1050px) 5. kart (Vücut Geliştirme) ortalı ve aynı genişlikte */
+    @media (max-width: 1050px) and (min-width: 601px) {
+      .sport-hover-grid, .saved-horiz-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .sport-hover-grid > .sport-hover-slot,
+      .saved-horiz-grid > .saved-horiz-box {
+        grid-column: span 2;
+      }
+      .sport-hover-grid > .sport-hover-slot:nth-child(5):last-child,
+      .saved-horiz-grid > .saved-horiz-box:nth-child(5):last-child {
+        grid-column: 2 / span 2;
+      }
+    }
+
+    /* P1 & Ek-5: Mobil üst menü taşmasını önle (tam sığan sarılı sekmeler) & Sporcular çiplerini ortala */
+    @media (max-width: 600px) {
+      nav {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        overflow-x: visible !important;
+        margin: 0.25rem 0 0 !important;
+        width: 100% !important;
+        padding: 0.15rem 0 0.25rem !important;
+        gap: 0.35rem !important;
+      }
+      .nav-btn {
+        flex: 0 1 auto !important;
+        min-height: 36px !important;
+        padding: 0.38rem 0.65rem !important;
+        font-size: 0.8rem !important;
+      }
+      .sport-chip-strip {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        overflow-x: visible !important;
+        margin: 0 !important;
+        padding: 0.15rem 0 !important;
+        gap: 0.42rem !important;
+      }
+      .comm-sport-chip {
+        flex: 0 1 auto !important;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stat-box-target.target-pulse { animation: none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -2589,27 +2812,27 @@
 
               <div class="split-editor-row">
                 <div class="field-group">
-                  <label for="custom-title">3. Program Başlığı</label>
+                  <label for="custom-title">3. Program Başlığı <span class="req-star" aria-hidden="true">*</span></label>
                   <input type="text" id="custom-title" maxlength="80" required placeholder="Örn: Haftalık Sıçrama ve Kuvvet" />
                 </div>
 
                 <div class="field-group">
-                  <label for="custom-kcal">4. Günlük Kalori Hedefi (kcal)</label>
-                  <input type="number" id="custom-kcal" min="1200" max="6000" value="2300" required />
+                  <label for="custom-kcal">4. Günlük Kalori Hedefi (kcal) <span class="req-star" aria-hidden="true">*</span></label>
+                  <input type="number" id="custom-kcal" min="1200" max="6000" value="2400" required oninput="syncStudioKcalChips()" />
                   <div class="kcal-chips">
-                    <button type="button" class="kcal-chip" onclick="setStudioKcal(1900)">1900 kcal</button>
-                    <button type="button" class="kcal-chip" onclick="setStudioKcal(2400)">2400 kcal</button>
-                    <button type="button" class="kcal-chip" onclick="setStudioKcal(3000)">3000 kcal</button>
+                    <button type="button" class="kcal-chip" data-kcal="1900" onclick="setStudioKcal(1900)">1900 kcal</button>
+                    <button type="button" class="kcal-chip active" data-kcal="2400" onclick="setStudioKcal(2400)">2400 kcal</button>
+                    <button type="button" class="kcal-chip" data-kcal="3000" onclick="setStudioKcal(3000)">3000 kcal</button>
                   </div>
                 </div>
               </div>
 
               <div class="field-group">
-                <label for="custom-summary">5. Program Alt Başlığı / Kısa Açıklama (İsteğe Bağlı)</label>
-                <input type="text" id="custom-summary" maxlength="140" placeholder="Örn: Ayak bileği kuvveti ve uzun prova saatleri için dengeli enerji planı." />
+                <label for="custom-summary">5. Program Alt Başlığı / Kısa Açıklama <span class="opt-tag">İsteğe Bağlı</span></label>
+                <input type="text" id="custom-summary" maxlength="140" placeholder="Boş bırakılırsa kartta program içeriğinizden kısa bir önizleme gösterilir." />
               </div>
               <div class="field-group">
-                <label for="custom-goal">Program Hedefi (İsteğe Bağlı)</label>
+                <label for="custom-goal">Program Hedefi <span class="opt-tag">İsteğe Bağlı</span></label>
                 <select id="custom-goal">
                   <option value="">Belirtmek istemiyorum</option>
                   <option>Dayanıklılık</option>
@@ -2625,15 +2848,17 @@
 
               <div class="split-editor-row">
                 <div class="field-group">
-                  <label for="custom-training">6. Antrenman Planı (Her satır bir madde)</label>
+                  <label for="custom-training">6. Antrenman Planı (Her satır bir madde) <span class="req-star" aria-hidden="true">*</span></label>
                   <textarea id="custom-training" rows="5" required placeholder="Pazartesi: Teknik ve mobilite (60 dk)&#10;Çarşamba: Patlayıcı kuvvet (50 dk)&#10;Cuma: Dayanıklılık ve esneme (45 dk)"></textarea>
                 </div>
 
                 <div class="field-group">
-                  <label for="custom-nutrition">7. Beslenme Planı (Her satır bir madde)</label>
+                  <label for="custom-nutrition">7. Beslenme Planı (Her satır bir madde) <span class="req-star" aria-hidden="true">*</span></label>
                   <textarea id="custom-nutrition" rows="5" required placeholder="Kahvaltı: Yulaf, yumurta ve taze meyve&#10;Antrenman Öncesi: Muz ve tam tahıllı tost&#10;Antrenman Sonrası: Izgara tavuk, bulgur ve yeşillik"></textarea>
                 </div>
               </div>
+
+              <div id="studio-validation-msg" class="studio-validation-msg" role="alert"></div>
 
               <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.4rem;">
                 <button type="submit" class="btn btn-studio-submit theme-bale" id="save-custom-btn" style="flex:1;">Programı Kaydet</button>
@@ -2768,6 +2993,7 @@
             <p style="font-size:0.86rem; color:var(--ink-muted);">
               Seçili branşınıza ve hedefinize göre hesaplanan önerilen günlük enerji ve makro dağılımı:
             </p>
+            <div id="profile-target-callout" class="profile-target-callout" role="status" aria-live="polite"></div>
             <div class="stat-grid">
               <div class="stat-box">
                 <strong id="stat-bmr">1580 kcal</strong>
@@ -2777,9 +3003,9 @@
                 <strong id="stat-tdee">2450 kcal</strong>
                 <span>Günlük Harcama</span>
               </div>
-              <div class="stat-box">
+              <div class="stat-box stat-box-target" id="stat-target-box">
                 <strong id="stat-target">2450 kcal</strong>
-                <span>Hedef Kalori</span>
+                <span>Günlük Hedef Kalori</span>
               </div>
             </div>
 
@@ -2802,6 +3028,11 @@
               <p id="profile-advice-text" style="font-size:0.86rem; color:var(--ink-muted);">
                 Bale antrenmanlarında yüksek esneklik ve denge için yeterli kalsiyum, D vitamini ve kompleks karbonhidrat alımını ihmal etmeyin.
               </p>
+            </div>
+
+            <div class="profile-manage-shortcut">
+              <span style="font-size:0.84rem; color:var(--ink-muted);">Kendi oluşturduğunuz programları düzenlemek veya silmek mi istiyorsunuz?</span>
+              <button type="button" class="btn btn-secondary" onclick="switchTab('planlayici')" style="font-size:0.82rem; padding:0.45rem 0.85rem;">Oluşturduğum Programları Yönet</button>
             </div>
           </div>
         </div>
@@ -2838,7 +3069,17 @@
 
             <details>
               <summary>Maç veya müsabaka öncesi son öğün ne zaman yenmelidir?</summary>
-              <p>Basketbol, futbol ve tenis gibi yüksek tempolu branşlarda ana öğün müsabakadan 3–3.5 saat önce, hafif karbonhidrat ara öğünü ise 45–60 dakika önce tüketilmelidir.</p>
+              <p style="margin-bottom:0.4rem;">Basketbol, futbol ve tenis gibi yüksek tempolu branşlarda öğün zamanlaması iki aşamada planlanır:</p>
+              <div class="faq-timing-grid">
+                <div class="faq-timing-item">
+                  <strong>Ana Öğün: 3–3,5 saat önce</strong>
+                  Kompleks karbonhidrat ve orta düzey protein içeren dengeli son ana öğün.
+                </div>
+                <div class="faq-timing-item">
+                  <strong>Hafif Ara Öğün: 45–60 dk önce</strong>
+                  Mideyi yormayan, hızlı sindirilen hafif karbonhidrat takviyesi (örn. muz, hurma).
+                </div>
+              </div>
             </details>
           </div>
 
@@ -2891,6 +3132,18 @@
   <footer>
     <strong>Balance It</strong> · Her spor branşı için dengeli antrenman ve beslenme platformu
   </footer>
+
+  <div id="confirm-delete-modal" class="confirm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+    <div class="confirm-modal-box">
+      <h3 id="confirm-delete-title">Programı Sil</h3>
+      <p id="confirm-delete-message">Bu programı kalıcı olarak silmek istediğinize emin misiniz?</p>
+      <div class="confirm-modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-delete-cancel">Vazgeç</button>
+        <button type="button" class="btn btn-danger" id="confirm-delete-ok">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
 
   <button type="button" class="back-to-top" id="back-to-top" aria-label="Sayfanın başına dön">↑</button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -3473,7 +3726,17 @@
       if (e) e.stopPropagation();
       const wrap = document.getElementById("account-menu-wrap");
       const trigger = document.getElementById("account-menu-trigger");
+      const dropdown = wrap ? wrap.querySelector(".account-dropdown") : null;
       const isOpen = wrap.classList.toggle("open");
+      if (isOpen && dropdown && trigger) {
+        const rect = trigger.getBoundingClientRect();
+        const dropW = 245;
+        if (rect.right < dropW + 12) {
+          dropdown.classList.add("align-left");
+        } else {
+          dropdown.classList.remove("align-left");
+        }
+      }
       if (trigger) trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
     };
 
@@ -4339,9 +4602,20 @@
 
       const cleanSummary = (prog.summary || "").trim();
       const showSummary = cleanSummary && !isAutoGeneratedCommunitySummary(cleanSummary);
-      const summaryHTML = showSummary
-        ? `<p class="card-summary">${escapeHTML(cleanSummary)}</p>`
-        : "";
+      let summaryHTML = "";
+      if (showSummary) {
+        summaryHTML = `<p class="card-summary">${escapeHTML(cleanSummary)}</p>`;
+      } else {
+        const fallbackLines = [
+          ...(Array.isArray(prog.training) ? prog.training : []),
+          ...(Array.isArray(prog.nutrition) ? prog.nutrition : [])
+        ].map(s => String(s || "").trim()).filter(Boolean);
+        if (fallbackLines.length > 0) {
+          const joined = fallbackLines.slice(0, 2).join(" · ");
+          const clipped = joined.length > 105 ? joined.slice(0, 102).trimEnd() + "…" : joined;
+          summaryHTML = `<p class="card-summary auto-preview">${escapeHTML(clipped)}</p>`;
+        }
+      }
 
       const goalPillHTML = (prog.goal && prog.goal !== "Topluluk Programı")
         ? `<span class="pill ${pillThemeClass}">🎯 ${escapeHTML(prog.goal)}</span>`
@@ -5063,8 +5337,16 @@
       document.getElementById("vis-card-public").classList.toggle("active", vis === "public");
     };
 
+    window.syncStudioKcalChips = function() {
+      const val = String(document.getElementById("custom-kcal")?.value || "").trim();
+      document.querySelectorAll(".kcal-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.kcal === val);
+      });
+    };
+
     window.setStudioKcal = function(val) {
       document.getElementById("custom-kcal").value = val;
+      syncStudioKcalChips();
     };
 
     window.saveCustomProgram = async function(e) {
@@ -5091,6 +5373,19 @@
       const summary = document.getElementById("custom-summary").value.trim();
       const training = document.getElementById("custom-training").value.split("\n").map(s => s.trim()).filter(Boolean);
       const nutrition = document.getElementById("custom-nutrition").value.split("\n").map(s => s.trim()).filter(Boolean);
+      const valBox = document.getElementById("studio-validation-msg");
+      if (valBox) { valBox.textContent = ""; valBox.classList.remove("show"); }
+
+      if (!title || training.length === 0 || nutrition.length === 0) {
+        const missing = [];
+        if (!title) missing.push("Program Başlığı");
+        if (training.length === 0) missing.push("Antrenman Planı");
+        if (nutrition.length === 0) missing.push("Beslenme Planı");
+        const msg = `Lütfen zorunlu alanları doldurun: ${missing.join(", ")}.`;
+        if (valBox) { valBox.textContent = msg; valBox.classList.add("show"); }
+        showToast(msg);
+        return;
+      }
 
       const defaultMyName = (cachedProfile.name && cachedProfile.name !== "Sporcu")
         ? cachedProfile.name
@@ -5163,7 +5458,10 @@
       document.getElementById("edit-program-owner-uid").value = "";
       document.getElementById("edit-program-owner-name").value = "";
       document.getElementById("custom-title").value = "";
-      document.getElementById("custom-kcal").value = "2300";
+      document.getElementById("custom-kcal").value = "2400";
+      syncStudioKcalChips();
+      const valBox = document.getElementById("studio-validation-msg");
+      if (valBox) { valBox.textContent = ""; valBox.classList.remove("show"); }
       document.getElementById("custom-summary").value = "";
       document.getElementById("custom-goal").value = "";
       document.getElementById("custom-training").value = "";
@@ -5197,7 +5495,8 @@
       selectStudioSport(prog.sport || "Bale");
       selectStudioVisibility(isPublic ? "public" : "private");
       document.getElementById("custom-title").value = prog.title || "";
-      document.getElementById("custom-kcal").value = parseInt(prog.kcal, 10) || 2300;
+      document.getElementById("custom-kcal").value = parseInt(prog.kcal, 10) || 2400;
+      syncStudioKcalChips();
       document.getElementById("custom-summary").value = isAutoGeneratedCommunitySummary(rawSummary) ? "" : rawSummary;
       document.getElementById("custom-goal").value = prog.goal || "";
       document.getElementById("custom-training").value = (prog.training || []).join("\n");
@@ -5227,6 +5526,42 @@
       editCustomProgram(id, isPublic);
     };
 
+    function openDeleteConfirmModal(programTitle) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("confirm-delete-modal");
+        const msgEl = document.getElementById("confirm-delete-message");
+        const okBtn = document.getElementById("confirm-delete-ok");
+        const cancelBtn = document.getElementById("confirm-delete-cancel");
+        if (!modal || !okBtn || !cancelBtn) {
+          resolve(window.confirm(`"${programTitle}" programını kalıcı olarak silmek istediğinize emin misiniz?`));
+          return;
+        }
+        if (msgEl) {
+          msgEl.textContent = `"${programTitle}" programını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`;
+        }
+        modal.classList.add("open");
+        cancelBtn.focus();
+
+        const cleanup = (result) => {
+          modal.classList.remove("open");
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          modal.removeEventListener("click", onBackdrop);
+          document.removeEventListener("keydown", onKey);
+          resolve(result);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onBackdrop = (ev) => { if (ev.target === modal) cleanup(false); };
+        const onKey = (ev) => { if (ev.key === "Escape") cleanup(false); };
+
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        modal.addEventListener("click", onBackdrop);
+        document.addEventListener("keydown", onKey);
+      });
+    }
+
     window.deleteCustomProgram = async function(id, isPublic) {
       if (!currentSession) return;
       const sourceList = isPublic ? cachedPublicPrograms : cachedPrivatePrograms;
@@ -5238,6 +5573,10 @@
         showToast("Yalnızca kendi programlarınızı silebilirsiniz.");
         return;
       }
+
+      const titleLabel = prog?.title || "Bu program";
+      const confirmed = await openDeleteConfirmModal(titleLabel);
+      if (!confirmed) return;
 
       const path = isPublic ? `public_programs/${id}` : `private_programs/${ownerUid}/${id}`;
       try {
@@ -5262,7 +5601,8 @@
       }
 
       const titleLabel = prog.title || "Bu program";
-      if (!confirm(`"${titleLabel}" programını kalıcı olarak silmek istediğinize emin misiniz?`)) {
+      const confirmed = await openDeleteConfirmModal(titleLabel);
+      if (!confirmed) {
         return;
       }
 
@@ -5368,7 +5708,19 @@
       }
 
       renderProfileUI();
-      showToast("Sporcu profiliniz güncellendi.");
+      const targetText = document.getElementById("stat-target")?.textContent || "";
+      const targetBox = document.getElementById("stat-target-box");
+      if (targetBox) {
+        targetBox.classList.remove("target-pulse");
+        void targetBox.offsetWidth;
+        targetBox.classList.add("target-pulse");
+      }
+      const callout = document.getElementById("profile-target-callout");
+      if (callout && targetText) {
+        callout.innerHTML = `Profiliniz güncellendi. Yeni günlük hedef kaloriniz: <strong>${escapeHTML(targetText)}</strong>`;
+        callout.classList.add("show");
+      }
+      showToast(targetText ? `Profil güncellendi — Yeni günlük hedefiniz: ${targetText}` : "Sporcu profiliniz güncellendi.");
     };
 
     window.renderProfileUI = function() {
