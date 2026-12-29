@@ -55,12 +55,86 @@
           btn.classList.toggle("active", isAct);
           btn.setAttribute("aria-checked", isAct ? "true" : "false");
         });
+
+        var iconEl = document.getElementById("theme-submenu-icon");
+        var valEl = document.getElementById("theme-submenu-current");
+        if (iconEl) iconEl.textContent = mode === "dark" ? "🌙" : (mode === "light" ? "☀️" : "💻");
+        if (valEl) valEl.textContent = mode === "dark" ? "Koyu" : (mode === "light" ? "Açık" : "Cihaz");
       }
 
-      window.setAppThemeMode = function (mode) {
+      window.toggleThemeSubmenu = function (e) {
+        if (e) e.stopPropagation();
+        var wrap = document.getElementById("theme-submenu-wrap");
+        var trigger = document.getElementById("theme-submenu-trigger");
+        if (!wrap) return;
+        var isOpen = wrap.classList.toggle("open");
+        if (trigger) trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      };
+
+      window.closeThemeSubmenu = function () {
+        var wrap = document.getElementById("theme-submenu-wrap");
+        var trigger = document.getElementById("theme-submenu-trigger");
+        if (wrap) wrap.classList.remove("open");
+        if (trigger) trigger.setAttribute("aria-expanded", "false");
+      };
+
+      window.setAppThemeMode = function (mode, ev) {
         var valid = (mode === "light" || mode === "dark" || mode === "system") ? mode : "system";
+        var prevResolved = document.documentElement.dataset.theme;
+        var nextResolved = (valid === "dark" || (valid === "system" && Boolean(mq && mq.matches))) ? "dark" : "light";
         try { localStorage.setItem(THEME_KEY, valid); } catch (e) {}
+
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced || prevResolved === nextResolved) {
+          applyTheme(valid);
+          return;
+        }
+
+        // Modern dairesel tema geçiş animasyonu (View Transitions API)
+        if (typeof document.startViewTransition === "function") {
+          var x = window.innerWidth - 60;
+          var y = 60;
+          if (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) {
+            x = ev.clientX;
+            y = ev.clientY;
+          } else if (ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect) {
+            var r = ev.currentTarget.getBoundingClientRect();
+            x = r.left + r.width / 2;
+            y = r.top + r.height / 2;
+          }
+          var endRadius = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y)
+          );
+
+          var transition = document.startViewTransition(function () {
+            applyTheme(valid);
+          });
+          transition.ready.then(function () {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  "circle(0px at " + x + "px " + y + "px)",
+                  "circle(" + endRadius + "px at " + x + "px " + y + "px)"
+                ]
+              },
+              {
+                duration: 420,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                pseudoElement: "::view-transition-new(root)"
+              }
+            );
+          }).catch(function () {});
+          return;
+        }
+
+        // Yedek yumuşak renk geçiş animasyonu
+        document.documentElement.classList.add("theme-transitioning");
         applyTheme(valid);
+        clearTimeout(window._themeTransTimer);
+        window._themeTransTimer = setTimeout(function () {
+          document.documentElement.classList.remove("theme-transitioning");
+        }, 380);
       };
 
       window.syncThemeButtonsUI = function () {
@@ -2365,23 +2439,94 @@
     }
 
   
-    /* ===== GÖRÜNÜM TEMA MENÜSÜ (HESAP DROPDOWN İÇİ) ===== */
-    .dropdown-section-label {
-      padding: 0.25rem 0.65rem 0.2rem;
-      font-size: 0.7rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+    /* ===== TEMA GEÇİŞ ANİMASYONU ===== */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) { z-index: 9999; }
+
+    html.theme-transitioning,
+    html.theme-transitioning body,
+    html.theme-transitioning header,
+    html.theme-transitioning footer,
+    html.theme-transitioning .surface-card,
+    html.theme-transitioning .program-card,
+    html.theme-transitioning .card-body,
+    html.theme-transitioning .card-footer,
+    html.theme-transitioning .detail-panel,
+    html.theme-transitioning .detail-box,
+    html.theme-transitioning .account-dropdown,
+    html.theme-transitioning .modern-search-hub,
+    html.theme-transitioning .compact-filter-aside,
+    html.theme-transitioning .support-unified-hub,
+    html.theme-transitioning details,
+    html.theme-transitioning .stat-box,
+    html.theme-transitioning .auth-overlay,
+    html.theme-transitioning .auth-card {
+      transition: background-color 0.34s ease, color 0.34s ease, border-color 0.34s ease !important;
+    }
+
+    /* ===== AÇILIR GÖRÜNÜM MENÜSÜ (HESAP DROPDOWN İÇİ) ===== */
+    .theme-submenu-wrap { position: relative; }
+    .theme-submenu-trigger {
+      justify-content: space-between;
+    }
+    .theme-trigger-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .theme-trigger-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      font-size: 0.74rem;
+      font-weight: 700;
       color: var(--ink-muted);
+    }
+    .theme-submenu-chevron {
+      display: inline-block;
+      font-size: 0.72rem;
+      transition: transform 0.22s ease;
+    }
+    .theme-submenu-wrap.open .theme-submenu-chevron {
+      transform: rotate(90deg);
+    }
+    .theme-submenu-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1), margin-top 0.22s ease;
+    }
+    .theme-submenu-wrap.open .theme-submenu-panel {
+      grid-template-rows: 1fr;
+      margin-top: 0.22rem;
+    }
+    .theme-submenu-inner {
+      overflow: hidden;
+      background-color: var(--parcel-mid);
+      border-radius: 8px;
+      padding: 0 0.25rem;
+      opacity: 0;
+      transition: padding 0.22s ease, opacity 0.18s ease;
+    }
+    .theme-submenu-wrap.open .theme-submenu-inner {
+      padding: 0.25rem;
+      opacity: 1;
+      border: 1px solid var(--border);
     }
     .theme-opt-btn {
       justify-content: flex-start;
       position: relative;
-      padding-right: 1.8rem;
+      padding: 0.44rem 0.55rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
     }
     .theme-opt-btn .theme-check {
       margin-left: auto;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 900;
       opacity: 0;
       color: var(--ink);
@@ -2428,9 +2573,12 @@
       opacity: 0;
       transition: opacity 0.18s ease;
       border-radius: 50%;
+      pointer-events: none;
     }
-    .profile-avatar-wrap:hover .avatar-hover-hint,
-    .profile-avatar-wrap:focus-within .avatar-hover-hint,
+    @media (hover: hover) and (pointer: fine) {
+      .profile-avatar-wrap:hover .avatar-hover-hint { opacity: 1; }
+    }
+    .profile-avatar-btn:focus-visible .avatar-hover-hint,
     .profile-avatar-wrap.menu-open .avatar-hover-hint {
       opacity: 1;
     }
@@ -2458,7 +2606,7 @@
       position: absolute;
       top: calc(100% + 8px);
       left: 0;
-      min-width: 185px;
+      min-width: 175px;
       background-color: var(--parcel-light);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -2479,16 +2627,19 @@
       right: 0;
       height: 10px;
     }
+    /* Fotoğraf yokken açılır kutu hiç gösterilmez; yalnızca fotoğraf varken Değiştir / Kaldır açılır */
+    .profile-avatar-wrap:not(.has-photo) .avatar-action-menu {
+      display: none !important;
+    }
     @media (hover: hover) and (pointer: fine) {
-      .profile-avatar-wrap:hover .avatar-action-menu,
-      .profile-avatar-wrap:focus-within .avatar-action-menu {
+      .profile-avatar-wrap.has-photo:hover .avatar-action-menu {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
         transform: translateY(0);
       }
     }
-    .profile-avatar-wrap.menu-open .avatar-action-menu {
+    .profile-avatar-wrap.has-photo.menu-open .avatar-action-menu {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
@@ -2811,17 +2962,24 @@
             <span>📋</span> <span>Programlarım</span>
           </button>
           <div class="dropdown-divider"></div>
-          <div class="dropdown-section-label">Görünüm</div>
-          <div role="radiogroup" aria-label="Görünüm teması">
-            <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn active" data-theme-opt="system" aria-checked="true" onclick="setAppThemeMode('system')">
-              <span>💻</span> <span>Cihaz temasını kullan</span> <span class="theme-check" aria-hidden="true">✓</span>
+          <div class="theme-submenu-wrap" id="theme-submenu-wrap">
+            <button type="button" class="dropdown-item theme-submenu-trigger" id="theme-submenu-trigger" aria-expanded="false" aria-controls="theme-submenu-panel" onclick="toggleThemeSubmenu(event)">
+              <span class="theme-trigger-left"><span id="theme-submenu-icon" aria-hidden="true">💻</span> <span>Görünüm</span></span>
+              <span class="theme-trigger-right"><span id="theme-submenu-current">Cihaz</span> <span class="theme-submenu-chevron" aria-hidden="true">▸</span></span>
             </button>
-            <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn" data-theme-opt="light" aria-checked="false" onclick="setAppThemeMode('light')">
-              <span>☀️</span> <span>Açık tema</span> <span class="theme-check" aria-hidden="true">✓</span>
-            </button>
-            <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn" data-theme-opt="dark" aria-checked="false" onclick="setAppThemeMode('dark')">
-              <span>🌙</span> <span>Koyu tema</span> <span class="theme-check" aria-hidden="true">✓</span>
-            </button>
+            <div class="theme-submenu-panel" id="theme-submenu-panel">
+              <div class="theme-submenu-inner" role="radiogroup" aria-label="Görünüm teması">
+                <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn active" data-theme-opt="system" aria-checked="true" onclick="setAppThemeMode('system', event)">
+                  <span>💻</span> <span>Cihaz temasını kullan</span> <span class="theme-check" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn" data-theme-opt="light" aria-checked="false" onclick="setAppThemeMode('light', event)">
+                  <span>☀️</span> <span>Açık tema</span> <span class="theme-check" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn" data-theme-opt="dark" aria-checked="false" onclick="setAppThemeMode('dark', event)">
+                  <span>🌙</span> <span>Koyu tema</span> <span class="theme-check" aria-hidden="true">✓</span>
+                </button>
+              </div>
+            </div>
           </div>
           <div class="dropdown-divider"></div>
           <button type="button" role="menuitem" class="dropdown-item" onclick="closeAccountMenu(); logoutUser();">
@@ -3247,8 +3405,8 @@
               </button>
               <span class="avatar-touch-badge" aria-hidden="true">📷</span>
               <div class="avatar-action-menu" id="avatar-action-menu" role="menu" onclick="event.stopPropagation()">
-                <button type="button" role="menuitem" class="avatar-menu-btn" id="avatar-add-change-btn" onclick="triggerProfilePhotoPicker()">📷 Profil Fotoğrafı Ekle</button>
-                <button type="button" role="menuitem" class="avatar-menu-btn danger" id="avatar-remove-btn" style="display:none;" onclick="removeProfilePhoto()">🗑 Fotoğrafı Kaldır</button>
+                <button type="button" role="menuitem" class="avatar-menu-btn" id="avatar-add-change-btn" onclick="triggerProfilePhotoPicker()">📷 Fotoğrafı Değiştir</button>
+                <button type="button" role="menuitem" class="avatar-menu-btn danger" id="avatar-remove-btn" onclick="removeProfilePhoto()">🗑 Fotoğrafı Kaldır</button>
               </div>
               <input type="file" id="profile-photo-input" accept="image/*" style="display:none;" onchange="handleProfilePhotoSelected(event)" />
             </div>
@@ -4096,6 +4254,7 @@
       const trigger = document.getElementById("account-menu-trigger");
       if (wrap) wrap.classList.remove("open");
       if (trigger) trigger.setAttribute("aria-expanded", "false");
+      if (typeof window.closeThemeSubmenu === "function") window.closeThemeSubmenu();
     };
 
     window.closeAvatarMenu = function() {
@@ -6139,20 +6298,27 @@
       const wrap = document.getElementById("profile-avatar-wrap");
       const btn = document.getElementById("profile-avatar-btn");
       const hasPhoto = isSafePhotoDataUrl(cachedProfile.photo);
-      const isCoarse = window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
-      if (!isCoarse && !hasPhoto) {
+      // Fotoğraf yoksa her cihazda (masaüstü, tablet, telefon) doğrudan fotoğraf seçiciyi aç
+      if (!hasPhoto) {
+        if (btn && typeof btn.blur === "function") btn.blur();
         window.triggerProfilePhotoPicker();
         return;
       }
+      // Fotoğraf varsa tıklayınca Değiştir / Kaldır menüsünü aç/kapat
       if (wrap) {
         const isOpen = wrap.classList.toggle("menu-open");
-        if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        if (btn) {
+          btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          if (!isOpen && typeof btn.blur === "function") btn.blur();
+        }
       }
     };
 
     window.triggerProfilePhotoPicker = function() {
       closeAvatarMenu();
+      const btn = document.getElementById("profile-avatar-btn");
+      if (btn && typeof btn.blur === "function") btn.blur();
       const input = document.getElementById("profile-photo-input");
       if (input) {
         input.value = "";
@@ -6215,22 +6381,24 @@
       const sportInfo = SPORT_META[p.sport] || SPORT_META["Bale"];
       banner.className = `profile-hero-banner ${sportInfo.theme}`;
 
+      const avatarWrap = document.getElementById("profile-avatar-wrap");
+      const avatarBtn = document.getElementById("profile-avatar-btn");
       const avatarInner = document.getElementById("profile-avatar-initials");
-      const addChangeBtn = document.getElementById("avatar-add-change-btn");
-      const removeBtn = document.getElementById("avatar-remove-btn");
       const hasPhoto = isSafePhotoDataUrl(p.photo);
+      if (avatarWrap) {
+        avatarWrap.classList.toggle("has-photo", hasPhoto);
+        if (!hasPhoto) avatarWrap.classList.remove("menu-open");
+      }
+      if (avatarBtn) {
+        avatarBtn.setAttribute("aria-label", hasPhoto ? "Profil fotoğrafını değiştir veya kaldır" : "Profil fotoğrafı ekle");
+        avatarBtn.title = hasPhoto ? "Profil fotoğrafını değiştir veya kaldır" : "Profil fotoğrafı ekle";
+      }
       if (avatarInner) {
         if (hasPhoto) {
           avatarInner.innerHTML = `<img src="${p.photo}" alt="${escapeHTML(displayName)} profil fotoğrafı" />`;
         } else {
           avatarInner.textContent = displayName.charAt(0).toUpperCase();
         }
-      }
-      if (addChangeBtn) {
-        addChangeBtn.textContent = hasPhoto ? "📷 Fotoğrafı Değiştir" : "📷 Profil Fotoğrafı Ekle";
-      }
-      if (removeBtn) {
-        removeBtn.style.display = hasPhoto ? "flex" : "none";
       }
       document.getElementById("profile-banner-name").textContent = displayName;
       document.getElementById("profile-banner-sport").textContent = `${sportInfo.emoji} ${p.sport}`;
