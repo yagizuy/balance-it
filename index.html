@@ -15,24 +15,69 @@
   <link rel="apple-touch-icon" sizes="180x180" media="(prefers-color-scheme: light)" href="images/apple-touch-icon-light-180x180.png" />
   <link rel="apple-touch-icon" sizes="180x180" media="(prefers-color-scheme: dark)" href="images/apple-touch-icon-dark-180x180.png" />
   <script>
-    // Sistem/tarayıcı teması değiştiğinde sekme ve mobil ikonlarını anlık güncelle
+    // Cihaz teması / Açık tema / Koyu tema yönetimi ve sekme ikon senkronizasyonu
     (function () {
+      var THEME_KEY = "balance_it_theme_mode";
       var lightFavicon = "images/favicon-light-32x32.png";
       var darkFavicon = "images/favicon-dark-32x32.png";
       var lightAppleIcon = "images/apple-touch-icon-light-180x180.png";
       var darkAppleIcon = "images/apple-touch-icon-dark-180x180.png";
       var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
-      function syncIcons() {
-        if (!mq) return;
+
+      function getSavedMode() {
+        try {
+          var m = localStorage.getItem(THEME_KEY);
+          return (m === "light" || m === "dark" || m === "system") ? m : "system";
+        } catch (e) {
+          return "system";
+        }
+      }
+
+      function applyTheme(mode) {
+        var resolvedDark = mode === "dark" || (mode === "system" && Boolean(mq && mq.matches));
+        var resolved = resolvedDark ? "dark" : "light";
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = resolved;
+
         var fav = document.getElementById("dynamic-favicon");
         var apple = document.getElementById("dynamic-apple-icon");
-        if (fav) fav.href = mq.matches ? darkFavicon : lightFavicon;
-        if (apple) apple.href = mq.matches ? darkAppleIcon : lightAppleIcon;
+        if (fav) fav.href = resolvedDark ? darkFavicon : lightFavicon;
+        if (apple) apple.href = resolvedDark ? darkAppleIcon : lightAppleIcon;
+
+        var metas = document.querySelectorAll('meta[name="theme-color"]');
+        metas.forEach(function (meta) {
+          meta.setAttribute("content", resolvedDark ? "#272A2E" : "#EFE8DF");
+        });
+
+        var btns = document.querySelectorAll(".theme-opt-btn");
+        btns.forEach(function (btn) {
+          var isAct = btn.getAttribute("data-theme-opt") === mode;
+          btn.classList.toggle("active", isAct);
+          btn.setAttribute("aria-checked", isAct ? "true" : "false");
+        });
       }
+
+      window.setAppThemeMode = function (mode) {
+        var valid = (mode === "light" || mode === "dark" || mode === "system") ? mode : "system";
+        try { localStorage.setItem(THEME_KEY, valid); } catch (e) {}
+        applyTheme(valid);
+      };
+
+      window.syncThemeButtonsUI = function () {
+        applyTheme(getSavedMode());
+      };
+
+      applyTheme(getSavedMode());
+      document.addEventListener("DOMContentLoaded", function () {
+        applyTheme(getSavedMode());
+      });
+
       if (mq) {
-        syncIcons();
-        if (mq.addEventListener) mq.addEventListener("change", syncIcons);
-        else if (mq.addListener) mq.addListener(syncIcons);
+        var onSystemChange = function () {
+          if (getSavedMode() === "system") applyTheme("system");
+        };
+        if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+        else if (mq.addListener) mq.addListener(onSystemChange);
       }
     })();
   </script>
@@ -2300,23 +2345,8 @@
       }
     }
 
-    /* P1 & Ek-5: Mobil üst menü taşmasını önle (tam sığan sarılı sekmeler) & Sporcular çiplerini ortala */
+    /* Ek-5: Telefonda Sporcular filtre çiplerini ortala */
     @media (max-width: 600px) {
-      nav {
-        flex-wrap: wrap !important;
-        justify-content: center !important;
-        overflow-x: visible !important;
-        margin: 0.25rem 0 0 !important;
-        width: 100% !important;
-        padding: 0.15rem 0 0.25rem !important;
-        gap: 0.35rem !important;
-      }
-      .nav-btn {
-        flex: 0 1 auto !important;
-        min-height: 36px !important;
-        padding: 0.38rem 0.65rem !important;
-        font-size: 0.8rem !important;
-      }
       .sport-chip-strip {
         flex-wrap: wrap !important;
         justify-content: center !important;
@@ -2332,6 +2362,302 @@
 
     @media (prefers-reduced-motion: reduce) {
       .stat-box-target.target-pulse { animation: none !important; }
+    }
+
+  
+    /* ===== GÖRÜNÜM TEMA MENÜSÜ (HESAP DROPDOWN İÇİ) ===== */
+    .dropdown-section-label {
+      padding: 0.25rem 0.65rem 0.2rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+    .theme-opt-btn {
+      justify-content: flex-start;
+      position: relative;
+      padding-right: 1.8rem;
+    }
+    .theme-opt-btn .theme-check {
+      margin-left: auto;
+      font-size: 0.82rem;
+      font-weight: 900;
+      opacity: 0;
+      color: var(--ink);
+    }
+    .theme-opt-btn.active {
+      background-color: var(--parcel-warm);
+      font-weight: 800;
+    }
+    .theme-opt-btn.active .theme-check { opacity: 1; }
+
+    /* ===== PROFİL FOTOĞRAFI YÜKLE / DEĞİŞTİR / KALDIR ===== */
+    .profile-avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .profile-avatar-btn {
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 0;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .profile-avatar-btn:hover { transform: scale(1.03); border-color: #FFFFFF; }
+    .profile-avatar img,
+    .athlete-avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 50%;
+    }
+    .avatar-hover-hint {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 20, 22, 0.58);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      border-radius: 50%;
+    }
+    .profile-avatar-wrap:hover .avatar-hover-hint,
+    .profile-avatar-wrap:focus-within .avatar-hover-hint,
+    .profile-avatar-wrap.menu-open .avatar-hover-hint {
+      opacity: 1;
+    }
+    .avatar-touch-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--parcel-light);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+    }
+    @media (hover: none), (pointer: coarse) {
+      .avatar-touch-badge { display: flex; }
+    }
+    .avatar-action-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 185px;
+      background-color: var(--parcel-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+      padding: 0.35rem;
+      z-index: 450;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    }
+    .avatar-action-menu::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 0;
+      right: 0;
+      height: 10px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .profile-avatar-wrap:hover .avatar-action-menu,
+      .profile-avatar-wrap:focus-within .avatar-action-menu {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+    }
+    .profile-avatar-wrap.menu-open .avatar-action-menu {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .avatar-menu-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      padding: 0.52rem 0.65rem;
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+    .avatar-menu-btn:hover { background-color: var(--parcel-warm); }
+    .avatar-menu-btn.danger { color: var(--danger-red); }
+    .avatar-menu-btn.danger:hover { background-color: var(--danger-red-soft); }
+    @media (max-width: 600px) {
+      .avatar-menu-btn { min-height: 42px; font-size: 0.84rem; }
+      .avatar-action-menu { min-width: 195px; }
+    }
+
+    /* ===== KOYU TEMA (GÖZ YORMAYAN KOYU GRİ / ANTRASİT PALET) ===== */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --parcel-light: #1E2023;
+      --parcel-mid: #272A2E;
+      --parcel-warm: #32363C;
+      --ink: #ECEAE6;
+      --ink-muted: #A9A6A0;
+      --border: #3D4148;
+
+      --bale-soft: #3B2428;
+      --bale-card-border: #6B3B43;
+      --basket-soft: #3D2B1F;
+      --basket-card-border: #754C33;
+      --futbol-soft: #203628;
+      --futbol-card-border: #39664A;
+      --tenis-soft: #21343E;
+      --tenis-card-border: #3F6476;
+      --vg-soft: #263326;
+      --vg-card-border: #486247;
+
+      --danger-red: #E5534B;
+      --danger-red-hover: #C93C37;
+      --danger-red-soft: #3D2224;
+      --danger-red-border: #733438;
+
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="dark"] .btn {
+      background-color: var(--ink);
+      color: #1E2023;
+      border-color: var(--ink);
+    }
+    html[data-theme="dark"] .btn-secondary {
+      background-color: var(--parcel-warm);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    html[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+      background-color: #3C4148;
+    }
+    html[data-theme="dark"] .btn-danger {
+      background-color: var(--danger-red-soft);
+      color: #FF9A94;
+      border-color: var(--danger-red-border);
+    }
+    html[data-theme="dark"] .btn-close-panel,
+    html[data-theme="dark"] .btn-clear-selections,
+    html[data-theme="dark"] .btn-admin-subtle-delete {
+      background-color: #C93C37;
+      color: #FFFFFF;
+      border-color: #C93C37;
+    }
+    html[data-theme="dark"] .btn-studio-submit {
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .nav-btn.active,
+    html[data-theme="dark"] .nav-btn.nav-btn-subtle.active {
+      background-color: var(--ink);
+      color: #1E2023;
+      border-color: var(--ink);
+    }
+    html[data-theme="dark"] .nav-btn.nav-btn-subtle {
+      background-color: rgba(255, 255, 255, 0.04);
+    }
+    html[data-theme="dark"] .btn-fav {
+      background-color: var(--parcel-warm);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    html[data-theme="dark"] .btn-fav.saved {
+      background-color: var(--ink);
+      color: #1E2023;
+      border-color: var(--ink);
+    }
+    html[data-theme="dark"] .kcal-chip.active,
+    html[data-theme="dark"] .kcal-chip:hover {
+      background-color: var(--ink);
+      color: #1E2023;
+      border-color: var(--ink);
+    }
+    html[data-theme="dark"] .pill-theme-bale { color: #F4BDC5; }
+    html[data-theme="dark"] .pill-theme-basketbol { color: #F8C49E; }
+    html[data-theme="dark"] .pill-theme-futbol { color: #A0E2B7; }
+    html[data-theme="dark"] .pill-theme-tenis { color: #A9D6EA; }
+    html[data-theme="dark"] .pill-theme-vg { color: #B7D6B6; }
+
+    html[data-theme="dark"] .dropdown-item.danger { color: #FF948D; }
+    html[data-theme="dark"] .dropdown-item.danger:hover { background-color: var(--danger-red-soft); }
+    html[data-theme="dark"] .auth-error,
+    html[data-theme="dark"] .studio-validation-msg,
+    html[data-theme="dark"] .support-feedback-banner.error {
+      background-color: #3D2224;
+      border-color: #733438;
+      color: #FFB4AE;
+    }
+    html[data-theme="dark"] .support-feedback-banner {
+      background-color: #1F3527;
+      border-color: #39684B;
+      color: #A9E6BF;
+    }
+    html[data-theme="dark"] .stat-box-target {
+      background: linear-gradient(135deg, rgba(168, 67, 8, 0.14), rgba(199, 109, 120, 0.12));
+      border-color: #C76D78;
+    }
+    html[data-theme="dark"] .stat-box-target strong { color: #F4BDC5; }
+    html[data-theme="dark"] .profile-target-callout {
+      background-color: #342427;
+      border-left-color: #C76D78;
+      color: var(--ink);
+    }
+    html[data-theme="dark"] .faq-timing-item {
+      border-left-color: #C76D78;
+    }
+    html[data-theme="dark"] .faq-timing-item strong { color: #F4BDC5; }
+    html[data-theme="dark"] .detail-box { border-color: var(--border); }
+    html[data-theme="dark"] .detail-topbar { border-bottom-color: var(--border); }
+    html[data-theme="dark"] .admin-panel-box { border-color: #8A3E48; }
+    html[data-theme="dark"] #admin-questions-panel h3 { color: #F4BDC5 !important; }
+    html[data-theme="dark"] .checkbox-row input[type="checkbox"] { accent-color: #ECEAE6; }
+    html[data-theme="dark"] .editorial-hero.hero-colored .hero-primary-btn,
+    html[data-theme="dark"] .editorial-bottom-band.band-colored .bottom-band-btn,
+    html[data-theme="dark"] .athlete-view-btn {
+      background-color: #ECEAE6;
+      color: #1E2023;
+      border-color: #ECEAE6;
+    }
+    html[data-theme="dark"] .toast {
+      background-color: #ECEAE6;
+      color: #1E2023;
+    }
+    html[data-theme="dark"] .confirm-modal-overlay {
+      background: rgba(10, 11, 13, 0.72);
+    }
+    html[data-theme="dark"] .back-to-top {
+      background-color: #ECEAE6;
+      color: #1E2023;
     }
 
   </style>
@@ -2484,6 +2810,19 @@
           <button type="button" role="menuitem" class="dropdown-item" onclick="closeAccountMenu(); switchTab('planlayici');">
             <span>📋</span> <span>Programlarım</span>
           </button>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-section-label">Görünüm</div>
+          <div role="radiogroup" aria-label="Görünüm teması">
+            <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn active" data-theme-opt="system" aria-checked="true" onclick="setAppThemeMode('system')">
+              <span>💻</span> <span>Cihaz temasını kullan</span> <span class="theme-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn" data-theme-opt="light" aria-checked="false" onclick="setAppThemeMode('light')">
+              <span>☀️</span> <span>Açık tema</span> <span class="theme-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" role="menuitemradio" class="dropdown-item theme-opt-btn" data-theme-opt="dark" aria-checked="false" onclick="setAppThemeMode('dark')">
+              <span>🌙</span> <span>Koyu tema</span> <span class="theme-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
           <div class="dropdown-divider"></div>
           <button type="button" role="menuitem" class="dropdown-item" onclick="closeAccountMenu(); logoutUser();">
             <span>↪</span> <span>Hesaptan Çıkış Yap</span>
@@ -2901,7 +3240,18 @@
       <div class="container">
         <div id="profile-hero-banner" class="profile-hero-banner theme-bale">
           <div class="profile-id-left">
-            <div class="profile-avatar" id="profile-avatar-initials">S</div>
+            <div class="profile-avatar-wrap" id="profile-avatar-wrap">
+              <button type="button" class="profile-avatar profile-avatar-btn" id="profile-avatar-btn" aria-label="Profil fotoğrafı seçenekleri" aria-haspopup="true" aria-expanded="false" onclick="handleProfileAvatarClick(event)">
+                <span id="profile-avatar-initials">S</span>
+                <span class="avatar-hover-hint" aria-hidden="true">📷</span>
+              </button>
+              <span class="avatar-touch-badge" aria-hidden="true">📷</span>
+              <div class="avatar-action-menu" id="avatar-action-menu" role="menu" onclick="event.stopPropagation()">
+                <button type="button" role="menuitem" class="avatar-menu-btn" id="avatar-add-change-btn" onclick="triggerProfilePhotoPicker()">📷 Profil Fotoğrafı Ekle</button>
+                <button type="button" role="menuitem" class="avatar-menu-btn danger" id="avatar-remove-btn" style="display:none;" onclick="removeProfilePhoto()">🗑 Fotoğrafı Kaldır</button>
+              </div>
+              <input type="file" id="profile-photo-input" accept="image/*" style="display:none;" onchange="handleProfilePhotoSelected(event)" />
+            </div>
             <div class="profile-id-meta">
               <div class="profile-id-top">
                 <h2 id="profile-banner-name">Sporcu</h2>
@@ -3139,7 +3489,7 @@
       <p id="confirm-delete-message">Bu programı kalıcı olarak silmek istediğinize emin misiniz?</p>
       <div class="confirm-modal-actions">
         <button type="button" class="btn btn-secondary" id="confirm-delete-cancel">Vazgeç</button>
-        <button type="button" class="btn btn-danger" id="confirm-delete-ok">Evet, Sil</button>
+        <button type="button" class="btn btn-danger" id="confirm-delete-ok">Sil</button>
       </div>
     </div>
   </div>
@@ -3595,6 +3945,7 @@
 
     const DEFAULT_PROFILE = {
       name: "Sporcu",
+      photo: "",
       motto: ATHLETE_MOTTO_POOL[0],
       sport: "Bale",
       age: 22,
@@ -3747,16 +4098,28 @@
       if (trigger) trigger.setAttribute("aria-expanded", "false");
     };
 
+    window.closeAvatarMenu = function() {
+      const wrap = document.getElementById("profile-avatar-wrap");
+      const btn = document.getElementById("profile-avatar-btn");
+      if (wrap) wrap.classList.remove("menu-open");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    };
+
     document.addEventListener("click", (e) => {
       const wrap = document.getElementById("account-menu-wrap");
       if (wrap && !wrap.contains(e.target)) {
         closeAccountMenu();
+      }
+      const avWrap = document.getElementById("profile-avatar-wrap");
+      if (avWrap && !avWrap.contains(e.target)) {
+        closeAvatarMenu();
       }
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeAccountMenu();
+        closeAvatarMenu();
       }
     });
 
@@ -4117,7 +4480,11 @@
 
         window.deleteCurrentAccount = async function() {
       if (!currentSession) return;
-      const confirmed = confirm(`"${currentSession.username}" hesabınızı, herkese açık programlarınız dahil tüm verilerinizi kalıcı olarak silmek istediğinize emin misiniz?`);
+      const confirmed = await openConfirmModal({
+        title: "Hesabı Sil",
+        message: `"${currentSession.username}" hesabınızı, herkese açık programlarınız dahil tüm verilerinizi kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`,
+        confirmText: "Sil"
+      });
       if (!confirmed) return;
 
       const { uid, username } = currentSession;
@@ -4963,6 +5330,7 @@
           uid: currentSession.uid,
           username: currentSession.username,
           name: currentDisplayName,
+          photo: cachedProfile.photo || "",
           motto: cachedProfile.motto || getUniqueMottoForUser(`${currentDisplayName}_${currentSession.uid}`),
           sport: cachedProfile.sport || "Bale",
           level: cachedProfile.level || "Orta",
@@ -5023,7 +5391,7 @@
         return `
           <article class="athlete-card ${sportInfo.theme}" data-action="open-athlete" data-uid="${safeUid}" data-name="${escapeHTML(u.displayName)}">
             <div class="athlete-card-top">
-              <div class="athlete-avatar-circle">${escapeHTML(initial)}</div>
+              <div class="athlete-avatar-circle">${isSafePhotoDataUrl(u.photo) ? `<img src="${u.photo}" alt="${escapeHTML(u.displayName)}" />` : escapeHTML(initial)}</div>
               <div class="athlete-top-info">
                 <div class="athlete-name-row">
                   <h3>${escapeHTML(u.displayName)}</h3>
@@ -5122,6 +5490,7 @@
             uid,
             username: currentSession.username,
             name: (cachedProfile.name && cachedProfile.name !== "Sporcu") ? cachedProfile.name : currentSession.username,
+            photo: cachedProfile.photo || "",
             motto: cachedProfile.motto || getUniqueMottoForUser(`${currentSession.username}_${uid}`),
             sport: cachedProfile.sport || "Bale",
             level: cachedProfile.level || "Orta"
@@ -5167,7 +5536,7 @@
 
           <div class="public-athlete-header ${sportInfo.theme}">
             <div class="profile-id-left">
-              <div class="profile-avatar">${escapeHTML(initial)}</div>
+              <div class="profile-avatar">${isSafePhotoDataUrl(userInfo.photo) ? `<img src="${userInfo.photo}" alt="${escapeHTML(displayName)}" />` : escapeHTML(initial)}</div>
               <div class="profile-id-meta">
                 <div class="profile-id-top">
                   <h2>${escapeHTML(displayName)}</h2>
@@ -5526,19 +5895,20 @@
       editCustomProgram(id, isPublic);
     };
 
-    function openDeleteConfirmModal(programTitle) {
+    function openConfirmModal({ title = "Silme Onayı", message = "Bu öğeyi kalıcı olarak silmek istediğinize emin misiniz?", confirmText = "Sil" } = {}) {
       return new Promise((resolve) => {
         const modal = document.getElementById("confirm-delete-modal");
+        const titleEl = document.getElementById("confirm-delete-title");
         const msgEl = document.getElementById("confirm-delete-message");
         const okBtn = document.getElementById("confirm-delete-ok");
         const cancelBtn = document.getElementById("confirm-delete-cancel");
         if (!modal || !okBtn || !cancelBtn) {
-          resolve(window.confirm(`"${programTitle}" programını kalıcı olarak silmek istediğinize emin misiniz?`));
+          resolve(window.confirm(message));
           return;
         }
-        if (msgEl) {
-          msgEl.textContent = `"${programTitle}" programını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`;
-        }
+        if (titleEl) titleEl.textContent = title;
+        if (msgEl) msgEl.textContent = message;
+        okBtn.textContent = confirmText;
         modal.classList.add("open");
         cancelBtn.focus();
 
@@ -5559,6 +5929,14 @@
         cancelBtn.addEventListener("click", onCancel);
         modal.addEventListener("click", onBackdrop);
         document.addEventListener("keydown", onKey);
+      });
+    }
+
+    function openDeleteConfirmModal(programTitle) {
+      return openConfirmModal({
+        title: "Programı Sil",
+        message: `"${programTitle}" programını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`,
+        confirmText: "Sil"
       });
     }
 
@@ -5673,6 +6051,7 @@
 
       cachedProfile = {
         name: updatedName,
+        photo: cachedProfile.photo || "",
         motto: updatedMotto,
         sport: updatedSport,
         age: Number(document.getElementById("prof-age").value),
@@ -5693,6 +6072,7 @@
           uid: currentSession.uid,
           username: currentSession.username,
           name: updatedName,
+          photo: cachedProfile.photo || "",
           motto: updatedMotto,
           sport: updatedSport,
           level: updatedLevel
@@ -5723,6 +6103,98 @@
       showToast(targetText ? `Profil güncellendi — Yeni günlük hedefiniz: ${targetText}` : "Sporcu profiliniz güncellendi.");
     };
 
+
+    /* PROFİL FOTOĞRAFI YÜKLEME / DEĞİŞTİRME / KALDIRMA */
+    function isSafePhotoDataUrl(url) {
+      return typeof url === "string" && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(url);
+    }
+
+    function compressAvatarImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Dosya okunamadı."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Görsel yüklenemedi."));
+          img.onload = () => {
+            const size = 256;
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleProfileAvatarClick = function(e) {
+      if (e) e.stopPropagation();
+      const wrap = document.getElementById("profile-avatar-wrap");
+      const btn = document.getElementById("profile-avatar-btn");
+      const hasPhoto = isSafePhotoDataUrl(cachedProfile.photo);
+      const isCoarse = window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches;
+
+      if (!isCoarse && !hasPhoto) {
+        window.triggerProfilePhotoPicker();
+        return;
+      }
+      if (wrap) {
+        const isOpen = wrap.classList.toggle("menu-open");
+        if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      }
+    };
+
+    window.triggerProfilePhotoPicker = function() {
+      closeAvatarMenu();
+      const input = document.getElementById("profile-photo-input");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    };
+
+    window.handleProfilePhotoSelected = async function(e) {
+      const file = e.target?.files?.[0];
+      if (!file || !currentSession) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("Lütfen geçerli bir görsel dosyası seçin.");
+        return;
+      }
+      try {
+        const dataUrl = await compressAvatarImage(file);
+        cachedProfile = { ...cachedProfile, photo: dataUrl };
+        await update(ref(db, `users/${currentSession.uid}/profile`), { photo: dataUrl });
+        await update(ref(db, `public_users/${currentSession.uid}`), { photo: dataUrl });
+        renderProfileUI();
+        renderCommunityDirectory();
+        showToast("Profil fotoğrafınız güncellendi.");
+      } catch (err) {
+        reportDbError(err);
+      }
+    };
+
+    window.removeProfilePhoto = async function() {
+      closeAvatarMenu();
+      if (!currentSession) return;
+      try {
+        cachedProfile = { ...cachedProfile, photo: "" };
+        await update(ref(db, `users/${currentSession.uid}/profile`), { photo: "" });
+        await update(ref(db, `public_users/${currentSession.uid}`), { photo: "" });
+        renderProfileUI();
+        renderCommunityDirectory();
+        showToast("Profil fotoğrafı kaldırıldı.");
+      } catch (err) {
+        reportDbError(err);
+      }
+    };
+
     window.renderProfileUI = function() {
       const p = cachedProfile;
       const nameInput = document.getElementById("prof-name");
@@ -5743,7 +6215,23 @@
       const sportInfo = SPORT_META[p.sport] || SPORT_META["Bale"];
       banner.className = `profile-hero-banner ${sportInfo.theme}`;
 
-      document.getElementById("profile-avatar-initials").textContent = displayName.charAt(0).toUpperCase();
+      const avatarInner = document.getElementById("profile-avatar-initials");
+      const addChangeBtn = document.getElementById("avatar-add-change-btn");
+      const removeBtn = document.getElementById("avatar-remove-btn");
+      const hasPhoto = isSafePhotoDataUrl(p.photo);
+      if (avatarInner) {
+        if (hasPhoto) {
+          avatarInner.innerHTML = `<img src="${p.photo}" alt="${escapeHTML(displayName)} profil fotoğrafı" />`;
+        } else {
+          avatarInner.textContent = displayName.charAt(0).toUpperCase();
+        }
+      }
+      if (addChangeBtn) {
+        addChangeBtn.textContent = hasPhoto ? "📷 Fotoğrafı Değiştir" : "📷 Profil Fotoğrafı Ekle";
+      }
+      if (removeBtn) {
+        removeBtn.style.display = hasPhoto ? "flex" : "none";
+      }
       document.getElementById("profile-banner-name").textContent = displayName;
       document.getElementById("profile-banner-sport").textContent = `${sportInfo.emoji} ${p.sport}`;
       document.getElementById("profile-banner-level").textContent = p.level || "Orta";
@@ -5865,7 +6353,12 @@
         showToast("Yalnızca kendi sorularınızı silebilirsiniz.");
         return;
       }
-      if (!confirm("Bu soruyu kalıcı olarak silmek istediğinize emin misiniz?")) return;
+      const confirmed = await openConfirmModal({
+        title: "Soruyu Sil",
+        message: "Bu soruyu kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+        confirmText: "Sil"
+      });
+      if (!confirmed) return;
       try {
         await remove(ref(db, `questions/${qId}`));
         showToast("Sorunuz silindi.");
@@ -5876,7 +6369,12 @@
 
     window.deleteAdminQuestion = async function(qId) {
       if (!isAdminUser) return;
-      if (!confirm("Bu soruyu kalıcı olarak silmek istediğinize emin misiniz?")) return;
+      const confirmed = await openConfirmModal({
+        title: "Soruyu Sil",
+        message: "Bu soruyu kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+        confirmText: "Sil"
+      });
+      if (!confirmed) return;
       try {
         await remove(ref(db, `questions/${qId}`));
         showToast("Soru silindi.");
